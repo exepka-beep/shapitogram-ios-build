@@ -48,8 +48,8 @@ jobs:
       # украшение: домен переживает смену IP у хостера, а IP выручает, если у
       # пользователя не резолвится DNS. Потерять bootstrap-адрес нельзя — без
       # него клиент не доживёт до help.getConfig, где сервер отдаёт свой список.
-      CUSTOM_HOST: shapitogram.xyz
-      CUSTOM_HOST_ALT: 94.156.170.106
+      CUSTOM_HOST: 201.58.184.118
+      CUSTOM_HOST_ALT: ""
       CUSTOM_PORT: "2398"
 
       # Публичный ключ MTProto-сервера. Если задан SERVER_INFO_URL, ключ
@@ -65,7 +65,7 @@ jobs:
       # Пусто -> берётся файл config/server-rsa-public.pem (его надо положить
       # руками: ssh root@<ip> 'docker exec <server> cat /var/lib/telesrv/server_rsa.pem'
       # | openssl rsa -pubout).
-      SERVER_INFO_URL: "https://shapitogram.xyz/owpengram/server-info"
+      SERVER_INFO_URL: ""
 
       # Locales kept in the shipped IPA. Russian is required for the target users.
       IPA_KEEP_LOCALES: Base,en,ru
