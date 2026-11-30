@@ -183,22 +183,17 @@ jobs:
           # Xcode 26.6 SDK on macos-latest, so Swift refuses to compile even
           # the guarded branch. Fold devices are irrelevant to sideloaded
           # builds; return nil instead.
+          #
+          # The Swift snippets are base64-encoded: a triple-quoted literal
+          # inside a YAML block scalar would dedent below the run: indent and
+          # make the whole workflow invalid (that is what killed the last run).
           WINDOW="$RUNNER_TEMP/telegram-ios/submodules/Display/Source/WindowContent.swift"
           python3 - "$WINDOW" <<'PY'
-          import pathlib, sys
+          import base64, pathlib, sys
           p = pathlib.Path(sys.argv[1])
           s = p.read_text()
-          old = """    fileprivate var activeDivision: CGRect? {
-        if #available(iOS 27.1, *) {
-            return self.eventView.reservedRegions(kind: .division).first(where: \.isActive)?.frame
-        }
-        return nil
-    }
-"""
-          new = """    fileprivate var activeDivision: CGRect? {
-        return nil
-    }
-"""
+          old = base64.b64decode("ICAgIGZpbGVwcml2YXRlIHZhciBhY3RpdmVEaXZpc2lvbjogQ0dSZWN0PyB7CiAgICAgICAgaWYgI2F2YWlsYWJsZShpT1MgMjcuMSwgKikgewogICAgICAgICAgICByZXR1cm4gc2VsZi5ldmVudFZpZXcucmVzZXJ2ZWRSZWdpb25zKGtpbmQ6IC5kaXZpc2lvbikuZmlyc3Qod2hlcmU6IFwuaXNBY3RpdmUpPy5mcmFtZQogICAgICAgIH0KICAgICAgICByZXR1cm4gbmlsCiAgICB9Cg==").decode()
+          new = base64.b64decode("ICAgIGZpbGVwcml2YXRlIHZhciBhY3RpdmVEaXZpc2lvbjogQ0dSZWN0PyB7CiAgICAgICAgcmV0dXJuIG5pbAogICAgfQo=").decode()
           if old not in s:
               raise SystemExit("activeDivision block not found")
           p.write_text(s.replace(old, new, 1))
