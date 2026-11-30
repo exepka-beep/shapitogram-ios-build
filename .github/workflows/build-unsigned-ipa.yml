@@ -175,6 +175,17 @@ jobs:
             "$RUNNER_TEMP/telegram-ios" \
             "$KEY_FILE"
 
+      - name: Send ledger envelopes from the wallet screen
+        run: |
+          set -euxo pipefail
+          # The stock iOS client posts a signed TON BOC to wallet.sendTransfer.
+          # telesrv debits its internal ledger instead and accepts a version-2
+          # JSON envelope, so swap only the RPC payload; fee preview keeps using
+          # the original BOC.
+          python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_ledger.py" "$RUNNER_TEMP/telegram-ios"
+          grep -q 'kitegramsLedgerTransferData' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransfers.swift"
+
       - name: Patch iOS 27-only API for Xcode 26
         run: |
           set -euxo pipefail
