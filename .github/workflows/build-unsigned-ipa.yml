@@ -399,6 +399,10 @@ jobs:
 
           python3 "$SOURCE_DIR/build-system/Make/ImportCertificates.py" --path "$SOURCE_DIR/build-system/fake-codesigning/certs"
 
+          # Tee the build output: when Make.py dies, its stdout/stderr are the
+          # only diagnosis, and without this the failing run leaves an empty log
+          # archive behind (the job dies before anything can be uploaded).
+          set +e
           python3 -u "$SOURCE_DIR/build-system/Make/Make.py" \
             --bazelUserRoot="$BAZEL_USER_ROOT" \
             --overrideXcodeVersion \
@@ -408,7 +412,22 @@ jobs:
             --codesigningInformationPath="$SOURCE_DIR/build-system/fake-codesigning" \
             --configuration=release_arm64 \
             --outputBuildArtifactsPath="$SOURCE_DIR/build/artifacts" \
-            --buildNumber="$BUILD_NUMBER"
+            --buildNumber="$BUILD_NUMBER" 2>&1 | tee "$SOURCE_DIR/bazel-build.log"
+          BUILD_STATUS=${PIPESTATUS[0]}
+          set -e
+          echo "Make.py exit status: $BUILD_STATUS"
+          exit "$BUILD_STATUS"
+
+      - name: Upload log on build failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-failure
+          path: |
+            ${{ runner.temp }}/telegram-ios/bazel-build.log
+            ${{ runner.temp }}/telegram-ios/build
+          if-no-files-found: warn
+          retention-days: 3
 
       - name: Collect artifacts
         run: |
