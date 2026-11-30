@@ -25,7 +25,7 @@ jobs:
     # Swift rejects the TARGET_OS_* macros this codebase used back then, while its
     # Xcode 16.2 disagrees with xcrun about the iOS SDK version. The current
     # upstream compiles cleanly against the current toolchain.
-    runs-on: macos-27
+    runs-on: macos-latest
     timeout-minutes: 720
     env:
       # Pinned upstream commit (Telegram 13.1.1 — Wallet/Money screen). The patch in patches/ is written
@@ -99,6 +99,21 @@ jobs:
           git -C "$RUNNER_TEMP/telegram-ios" checkout "$UPSTREAM_REF"
           git -C "$RUNNER_TEMP/telegram-ios" submodule sync --recursive
           git -C "$RUNNER_TEMP/telegram-ios" submodule update --init --recursive --jobs 8
+
+      - name: Pin Xcode to the runner default
+        run: |
+          set -euxo pipefail
+          # 13.1.1 declares Xcode 27.1, but the macos-latest image only ships
+          # up to 26.6. Keep the upstream source otherwise untouched and let
+          # the available SDK build it, as our earlier 12.9.2 builds did.
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("$RUNNER_TEMP/telegram-ios/versions.json")
+          d = json.loads(p.read_text())
+          d["xcode"] = "26.6"
+          p.write_text(json.dumps(d, indent=2) + "\n")
+          print("xcode pinned to", d["xcode"])
+          PY
 
       - name: Apply ShapitoGram patch
         run: |
