@@ -175,6 +175,36 @@ jobs:
             "$RUNNER_TEMP/telegram-ios" \
             "$KEY_FILE"
 
+      - name: Patch iOS 27-only API for Xcode 26
+        run: |
+          set -euxo pipefail
+          # 13.1.1 references UIView.reservedRegions(kind:) behind
+          # #available(iOS 27.1, *), but that symbol does not exist in the
+          # Xcode 26.6 SDK on macos-latest, so Swift refuses to compile even
+          # the guarded branch. Fold devices are irrelevant to sideloaded
+          # builds; return nil instead.
+          WINDOW="$RUNNER_TEMP/telegram-ios/submodules/Display/Source/WindowContent.swift"
+          python3 - "$WINDOW" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text()
+          old = """    fileprivate var activeDivision: CGRect? {
+        if #available(iOS 27.1, *) {
+            return self.eventView.reservedRegions(kind: .division).first(where: \.isActive)?.frame
+        }
+        return nil
+    }
+"""
+          new = """    fileprivate var activeDivision: CGRect? {
+        return nil
+    }
+"""
+          if old not in s:
+              raise SystemExit("activeDivision block not found")
+          p.write_text(s.replace(old, new, 1))
+          print("patched activeDivision for Xcode 26")
+          PY
+
       - name: Set active Xcode version
         run: |
           set -euxo pipefail
