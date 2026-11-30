@@ -277,9 +277,11 @@ jobs:
           # sources. Unrelated to our patch -- the crash is inside the
           # optimizer. Disabling Swift optimization for this run side-steps it;
           # the app is slower, but it builds and runs.
-          cat >> "$SOURCE_DIR/.bazelrc" <<'RC'
-          build --swiftcopt=-Onone
-          RC
+          #
+          # printf instead of a heredoc: a heredoc terminator here would sit at
+          # the same indent as the following lines, and YAML block scalars do
+          # not dedent uniformly, so the run failed with an invalid workflow.
+          printf '%s\n' 'build --swiftcopt=-Onone' >> "$SOURCE_DIR/.bazelrc"
           tail -5 "$SOURCE_DIR/.bazelrc"
 
           BUILD_NUMBER_OFFSET="$(cat "$SOURCE_DIR/build_number_offset")"
