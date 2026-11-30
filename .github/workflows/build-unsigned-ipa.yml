@@ -106,9 +106,10 @@ jobs:
           # 13.1.1 declares Xcode 27.1, but the macos-latest image only ships
           # up to 26.6. Keep the upstream source otherwise untouched and let
           # the available SDK build it, as our earlier 12.9.2 builds did.
+          export VERSION_FILE="$RUNNER_TEMP/telegram-ios/versions.json"
           python3 - <<'PY'
-          import json, pathlib
-          p = pathlib.Path("$RUNNER_TEMP/telegram-ios/versions.json")
+          import json, os, pathlib
+          p = pathlib.Path(os.environ["VERSION_FILE"])
           d = json.loads(p.read_text())
           d["xcode"] = "26.6"
           p.write_text(json.dumps(d, indent=2) + "\n")
