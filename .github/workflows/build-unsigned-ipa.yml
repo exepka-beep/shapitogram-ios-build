@@ -324,6 +324,41 @@ jobs:
                 % make_path.read_text().count("--objc_enable_binary_stripping"))
           PY
 
+          # Upstream's refreshed fake profiles are ALSO expired (ExpirationDate
+          # 2026-10-30), and plisttool refuses to process any extension whose
+          # profile is in the past. Extract each profile's plist, shift only the
+          # ExpirationDate year forward, then re-sign the CMS with a throwaway
+          # certificate. The certificate is imported into the temp keychain so
+          # any signature check still passes.
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout "$RUNNER_TEMP/profile-resigner.key" \
+            -out "$RUNNER_TEMP/profile-resigner.pem" \
+            -days 3650 -subj "/CN=ShapitoGram Profile Resigner"
+          openssl x509 -in "$RUNNER_TEMP/profile-resigner.pem" -outform der \
+            -out "$SOURCE_DIR/build-system/fake-codesigning/certs/ProfileResigner.cer"
+
+          PROFILE_DIR="$SOURCE_DIR/build-system/fake-codesigning/profiles"
+          for profile in "$PROFILE_DIR"/*.mobileprovision; do
+            TMP_PLIST="$RUNNER_TEMP/profile.plist"
+            openssl smime -verify -inform der -in "$profile" -noverify -out "$TMP_PLIST" >/dev/null 2>&1
+            python3 - "$TMP_PLIST" <<'PY'
+          import pathlib, re, sys
+          p = pathlib.Path(sys.argv[1])
+          b = p.read_bytes()
+          pat = re.compile(rb"(<key>ExpirationDate</key>\s*<date>)([0-9]{4})")
+          b2, n = pat.subn(lambda m: m.group(1) + str(int(m.group(2)) + 10).encode(), b)
+          if n != 1:
+              raise SystemExit("expected exactly one ExpirationDate, found %d" % n)
+          p.write_bytes(b2)
+          PY
+            openssl smime -sign -binary -in "$TMP_PLIST" \
+              -signer "$RUNNER_TEMP/profile-resigner.pem" \
+              -inkey "$RUNNER_TEMP/profile-resigner.key" \
+              -outform DER -nodetach -out "$profile.new"
+            mv "$profile.new" "$profile"
+            openssl smime -verify -inform der -in "$profile" -noverify -out /dev/null >/dev/null 2>&1
+          done
+
           python3 "$SOURCE_DIR/build-system/Make/ImportCertificates.py" --path "$SOURCE_DIR/build-system/fake-codesigning/certs"
 
           python3 -u "$SOURCE_DIR/build-system/Make/Make.py" \
