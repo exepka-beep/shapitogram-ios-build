@@ -271,6 +271,17 @@ jobs:
           SOURCE_DIR="$RUNNER_TEMP/telegram-ios"
           cd "$SOURCE_DIR"
 
+          # Xcode 26.6's swift-frontend crashes (SIL-level "Invalid lifetime of
+          # value whose availability boundary is being visited") while
+          # optimizing submodules/TelegramUI/Components/ShareScreen with 13.1.1
+          # sources. Unrelated to our patch -- the crash is inside the
+          # optimizer. Disabling Swift optimization for this run side-steps it;
+          # the app is slower, but it builds and runs.
+          cat >> "$SOURCE_DIR/.bazelrc" <<'RC'
+          build --swiftcopt=-Onone
+          RC
+          tail -5 "$SOURCE_DIR/.bazelrc"
+
           BUILD_NUMBER_OFFSET="$(cat "$SOURCE_DIR/build_number_offset")"
           APP_VERSION="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["app"])' "$SOURCE_DIR/versions.json")"
           COMMIT_COUNT="$(git -C "$SOURCE_DIR" rev-list --count HEAD)"
