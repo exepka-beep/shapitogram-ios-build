@@ -25,7 +25,7 @@ jobs:
     # Swift rejects the TARGET_OS_* macros this codebase used back then, while its
     # Xcode 16.2 disagrees with xcrun about the iOS SDK version. The current
     # upstream compiles cleanly against the current toolchain.
-    runs-on: macos-latest
+    runs-on: macos-27
     timeout-minutes: 720
     env:
       # Pinned upstream commit (Telegram 13.1.1 — Wallet/Money screen). The patch in patches/ is written
