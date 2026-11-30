@@ -200,6 +200,35 @@ jobs:
           print("patched activeDivision for Xcode 26")
           PY
 
+      - name: Disable Swift optimization for the crashing component
+        run: |
+          set -euxo pipefail
+          # Xcode 26.6's swift-frontend dies in the SIL optimizer with
+          #   "Invalid lifetime of value whose availability boundary is being visited"
+          # while compiling submodules/TelegramUI/Components/ShareScreen from
+          # 13.1.1 sources. The bug is inside the optimizer, not in our patch, and
+          # Bazel 9 has no global --swiftcopt switch (it fails with
+          # "Unrecognized option"), so the switch goes where the component is
+          # declared: -Onone is appended to that target's copts and wins over the
+          # -O that the release configuration adds.
+          BUILD_FILE="$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/ShareScreen/BUILD"
+          python3 - "$BUILD_FILE" <<'PY'
+          import sys
+
+          path = sys.argv[1]
+          with open(path, encoding="utf-8") as f:
+              source = f.read()
+
+          old = '    copts = [\n        "-warnings-as-errors",\n'
+          new = '    copts = [\n        "-Onone",\n        "-warnings-as-errors",\n'
+          if source.count(old) != 1:
+              raise SystemExit("expected exactly one copts block in ShareScreen/BUILD, found %d"
+                               % source.count(old))
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(source.replace(old, new, 1))
+          print("ShareScreen compiles with -Onone")
+          PY
+
       - name: Set active Xcode version
         run: |
           set -euxo pipefail
@@ -270,19 +299,6 @@ jobs:
           set -euxo pipefail
           SOURCE_DIR="$RUNNER_TEMP/telegram-ios"
           cd "$SOURCE_DIR"
-
-          # Xcode 26.6's swift-frontend crashes (SIL-level "Invalid lifetime of
-          # value whose availability boundary is being visited") while
-          # optimizing submodules/TelegramUI/Components/ShareScreen with 13.1.1
-          # sources. Unrelated to our patch -- the crash is inside the
-          # optimizer. Disabling Swift optimization for this run side-steps it;
-          # the app is slower, but it builds and runs.
-          #
-          # printf instead of a heredoc: a heredoc terminator here would sit at
-          # the same indent as the following lines, and YAML block scalars do
-          # not dedent uniformly, so the run failed with an invalid workflow.
-          printf '%s\n' 'build --swiftcopt=-Onone' >> "$SOURCE_DIR/.bazelrc"
-          tail -5 "$SOURCE_DIR/.bazelrc"
 
           BUILD_NUMBER_OFFSET="$(cat "$SOURCE_DIR/build_number_offset")"
           APP_VERSION="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["app"])' "$SOURCE_DIR/versions.json")"
