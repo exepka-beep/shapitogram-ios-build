@@ -48,7 +48,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
              </array>
          </dict>
          <dict>
-@@ -430,8 +430,8 @@
+@@ -430,9 +430,9 @@
              <string>{telegram_bundle_id}.compatibility</string>
              <key>CFBundleURLSchemes</key>
              <array>
@@ -56,9 +56,10 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
 -                <string>tonsite</string>
 +                <string>shapitogram-compat</string>
 +                <string>shapitogram-site</string>
+                 <string>ton</string>
+                 <string>tc</string>
              </array>
          </dict>
-     </array>
 @@ -629,7 +629,7 @@
      template =
      """
