@@ -57,8 +57,20 @@ EXPORT_ALERT_NEW = '''        presentExportAlertImpl = { [weak controller] in
                 return
             }
             // The KiteGrams ledger has no TON export cooldown.
-            let _ = canExportDate
+            let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
             if let walletAddress = context.walletContext?.stateValue.walletAddress, let navigationController = controller.navigationController as? NavigationController {
+'''
+
+NON_WALLET_COOLDOWN_OLD = '''            } else if currentTime > canExportDate {
+'''
+NON_WALLET_COOLDOWN_NEW = '''            } else if let canExportDate, currentTime > canExportDate {
+'''
+
+PENDING_COOLDOWN_OLD = '''            } else {
+                let delta = canExportDate - currentTime
+'''
+PENDING_COOLDOWN_NEW = '''            } else if let canExportDate {
+                let delta = canExportDate - currentTime
 '''
 
 
@@ -82,6 +94,8 @@ def main() -> int:
 
     source = replace_once(source, CONTACT_OPTIONS_OLD, CONTACT_OPTIONS_NEW, "contactOptions")
     source = replace_once(source, EXPORT_ALERT_OLD, EXPORT_ALERT_NEW, "presentExportAlertImpl")
+    source = replace_once(source, NON_WALLET_COOLDOWN_OLD, NON_WALLET_COOLDOWN_NEW, "nonWalletExport")
+    source = replace_once(source, PENDING_COOLDOWN_OLD, PENDING_COOLDOWN_NEW, "pendingExport")
     path.write_text(source, encoding="utf-8", newline="\n")
     print(f"gift move-to-wallet patch: patched {path}")
     return 0
