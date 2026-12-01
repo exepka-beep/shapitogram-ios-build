@@ -26,6 +26,7 @@ ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 
 RUNTIME = "submodules/WalletContext/Sources/WalletEngineRuntime.swift"
 OPERATIONS = "submodules/WalletContext/Sources/WalletOperations.swift"
+CONTEXT = "submodules/WalletContext/Sources/WalletContextImpl.swift"
 
 PREPARE_OLD = '''    func prepareTransfer(operationId: String, intent: SendIntent) async throws -> (recordId: String, data: WalletEngineFFI.PreparedTransfer) {
         try await self.withFfi(priority: .userInitiated) {
@@ -114,7 +115,10 @@ SEND_NEW = '''    func send(operationId: String, intent: SendIntent) async throw
 '''
 
 CANSIGN_OLD = "            canSign: activation.canSign\n"
-CANSIGN_NEW = "            canSign: true\n"
+CANSIGN_NEW = "            canSign: true // KiteGrams\n"
+
+CONTEXT_CANSIGN_OLD = CANSIGN_OLD
+CONTEXT_CANSIGN_NEW = CANSIGN_NEW
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -131,6 +135,7 @@ def main() -> int:
 
     runtime_path = ROOT / RUNTIME
     Operations_path = ROOT / OPERATIONS
+    context_path = ROOT / CONTEXT
 
     runtime = runtime_path.read_text(encoding="utf-8")
     if "KiteGrams: custodial wallets hold no local signing secret" in runtime:
@@ -150,6 +155,19 @@ def main() -> int:
         print("no-phrase patch: canSign already forced")
     else:
         raise SystemExit("canSign: expected activation.canSign anchor not found")
+
+    # WalletSendScreen reads WalletInfo.canSign from WalletContextImpl, so the
+    # operations-side change alone still leaves the Secret Phrase import screen
+    # in front of the user. Force the same flag on the context projection.
+    context = context_path.read_text(encoding="utf-8")
+    if CONTEXT_CANSIGN_OLD in context:
+        context = replace_once(context, CONTEXT_CANSIGN_OLD, CONTEXT_CANSIGN_NEW, "context canSign")
+        context_path.write_text(context, encoding="utf-8", newline="\n")
+        print("no-phrase patch: context canSign forced")
+    elif CONTEXT_CANSIGN_NEW in context:
+        print("no-phrase patch: context canSign already forced")
+    else:
+        raise SystemExit("context canSign: expected activation.canSign anchor not found")
     return 0
 
 
