@@ -13,7 +13,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
-RELATIVE_PATH = "SharedAccountContext.swift"
+RELATIVE_PATH = "submodules/TelegramUI/Sources/SharedAccountContext.swift"
 
 MARKER = "KiteGrams: wallet-bound gifts can move immediately"
 

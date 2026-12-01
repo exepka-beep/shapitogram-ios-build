@@ -208,7 +208,7 @@ jobs:
           # wallet-bound gifts, so expose it whenever a wallet is connected.
           python3 "$GITHUB_WORKSPACE/scripts/patch_gift_move_to_wallet.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'KiteGrams: wallet-bound gifts can move immediately' \
-            "$RUNNER_TEMP/telegram-ios/SharedAccountContext.swift"
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/SharedAccountContext.swift"
 
       - name: Patch iOS 27-only API for Xcode 26
         run: |
