@@ -200,6 +200,16 @@ jobs:
           grep -q 'custodial wallets hold no local signing secret' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletEngineRuntime.swift"
 
+      - name: Show Move to My Wallet without the export cooldown
+        run: |
+          set -euxo pipefail
+          # KiteGrams moves unique gifts into its own ledger. The stock UI hides
+          # the action until canExportDate elapses and omits it entirely for
+          # wallet-bound gifts, so expose it whenever a wallet is connected.
+          python3 "$GITHUB_WORKSPACE/scripts/patch_gift_move_to_wallet.py" "$RUNNER_TEMP/telegram-ios"
+          grep -q 'KiteGrams: wallet-bound gifts can move immediately' \
+            "$RUNNER_TEMP/telegram-ios/SharedAccountContext.swift"
+
       - name: Patch iOS 27-only API for Xcode 26
         run: |
           set -euxo pipefail
