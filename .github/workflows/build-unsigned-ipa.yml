@@ -16,16 +16,15 @@ on:
 
 jobs:
   build:
-    # macos-latest is macOS 26 arm64, which matches "macos": "26" in the pinned
-    # upstream versions.json. Its default Xcode (26.6) shares a major version with
-    # the declared 26.2, so the Xcode selection step keeps the image default and
-    # Bazel's resolved SDK stays in sync with xcrun inside the actions.
+    # macOS 26 arm64 runners are chronically overloaded: two runs in a row were
+    # cancelled with "The job was not acquired by Runner of type hosted". Use a
+    # real Intel label instead. macos-15-intel ships Xcode 26.0.1/26.1.1/26.2/26.3,
+    # so the Xcode selection step below can still pick a 26.x toolchain.
     #
-    # Do not pin this back to macos-15: that image's default Xcode is 16.4, whose
-    # Swift rejects the TARGET_OS_* macros this codebase used back then, while its
-    # Xcode 16.2 disagrees with xcrun about the iOS SDK version. The current
-    # upstream compiles cleanly against the current toolchain.
-    runs-on: macos-latest
+    # Note: macos-26-intel is NOT an Intel label — GitHub silently gives the
+    # arm64 macos-26 image for it. The valid Intel labels are macos-15-intel and
+    # macos-15-large.
+    runs-on: macos-15-intel
     timeout-minutes: 720
     env:
       # Pinned upstream commit (Telegram 13.1.1 — Wallet/Money screen). The patch in patches/ is written
@@ -103,33 +102,34 @@ jobs:
       - name: Pin Xcode to the runner default
         run: |
           set -euxo pipefail
-          # 13.1.1 declares Xcode 27.1, but the macos-latest image only ships
-          # up to 26.6. Keep the upstream source otherwise untouched and let
+          # 13.1.1 declares Xcode 27.1, but the macos-15-intel image only ships
+          # up to 26.3. Keep the upstream source otherwise untouched and let
           # the available SDK build it, as our earlier 12.9.2 builds did.
           export VERSION_FILE="$RUNNER_TEMP/telegram-ios/versions.json"
           python3 - <<'PY'
           import json, os, pathlib
           p = pathlib.Path(os.environ["VERSION_FILE"])
           d = json.loads(p.read_text())
-          d["xcode"] = "26.6"
+          d["xcode"] = "26.3"
           p.write_text(json.dumps(d, indent=2) + "\n")
           print("xcode pinned to", d["xcode"])
           PY
 
-      - name: Provide native ARM Bazel
+      - name: Provide native Bazel binary
         run: |
           set -euxo pipefail
-          # The macos-26 image is Apple Silicon, but the Homebrew Python in PATH
-          # runs under Rosetta, so platform.processor() AND platform.machine()
-          # both report x86_64. Upstream then downloads the x86_64 Bazel and
-          # Make.py dies with Errno 86. Download the native arm64 binary here
-          # and pass it explicitly via --bazel, bypassing the broken detection.
-          echo "hw.optional.arm64=$(sysctl -n hw.optional.arm64 || true)"
+          # Upstream detects Apple Silicon with platform.processor(), which is
+          # unreliable on current GitHub macOS images (it can report x86_64
+          # even under Rosetta, or be empty). Use sysctl on the real hardware
+          # instead, download the matching Bazel and pass it via --bazel.
+          ARM=$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)
+          echo "hw.optional.arm64=$ARM"
           echo "uname=$(uname -m)"
+          if [ "$ARM" = "1" ]; then BAZEL_ARCH=darwin-arm64; else BAZEL_ARCH=darwin-x86_64; fi
           BAZEL_VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bazel"].split(":")[0])' "$RUNNER_TEMP/telegram-ios/versions.json")
-          BAZEL_PATH="$RUNNER_TEMP/telegram-ios/build-input/bazel-${BAZEL_VERSION}-darwin-arm64"
+          BAZEL_PATH="$RUNNER_TEMP/telegram-ios/build-input/bazel-${BAZEL_VERSION}-${BAZEL_ARCH}"
           mkdir -p "$(dirname "$BAZEL_PATH")"
-          curl -fsSL "https://github.com/bazelbuild/bazel/releases/download/${BAZEL_VERSION}/bazel-${BAZEL_VERSION}-darwin-arm64" --output "$BAZEL_PATH"
+          curl -fsSL "https://github.com/bazelbuild/bazel/releases/download/${BAZEL_VERSION}/bazel-${BAZEL_VERSION}-${BAZEL_ARCH}" --output "$BAZEL_PATH"
           chmod +x "$BAZEL_PATH"
           "$BAZEL_PATH" --version
           echo "BAZEL_PATH=$BAZEL_PATH" >> "$GITHUB_ENV"
