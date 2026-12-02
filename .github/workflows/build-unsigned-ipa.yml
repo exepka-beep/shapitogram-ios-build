@@ -16,15 +16,19 @@ on:
 
 jobs:
   build:
-    # macOS 26 arm64 runners are chronically overloaded: two runs in a row were
-    # cancelled with "The job was not acquired by Runner of type hosted". Use a
-    # real Intel label instead. macos-15-intel ships Xcode 26.0.1/26.1.1/26.2/26.3,
-    # so the Xcode selection step below can still pick a 26.x toolchain.
+    # The SwiftTL host tool is compiled by Xcode 26.3 against the macOS 26.2
+    # SDK, so at runtime it needs /usr/lib/swift/libswift_DarwinFoundation2.dylib,
+    # which only ships in macOS 26. On macos-15-intel the build dies with
+    #   dyld: Library not loaded: /usr/lib/swift/libswift_DarwinFoundation2.dylib
+    #       (SwiftTL built for macOS 26.2 which is newer than running OS)
+    # Run on macos-26 (arm64) where that Swift runtime is present natively. The
+    # "Provide native Bazel binary" step below detects the arch via sysctl and
+    # downloads the matching darwin-arm64 Bazel, so the old "Bad CPU type" error
+    # (x86_64 Bazel under Rosetta) does not come back.
     #
-    # Note: macos-26-intel is NOT an Intel label — GitHub silently gives the
-    # arm64 macos-26 image for it. The valid Intel labels are macos-15-intel and
-    # macos-15-large.
-    runs-on: macos-15-intel
+    # Note: do NOT use macos-26-intel — GitHub silently serves the arm64
+    # macos-26 image for that non-existent label anyway.
+    runs-on: macos-26
     timeout-minutes: 720
     env:
       # Pinned upstream commit (Telegram 13.1.1 — Wallet/Money screen). The patch in patches/ is written
