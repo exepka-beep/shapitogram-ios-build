@@ -116,6 +116,26 @@ jobs:
           print("xcode pinned to", d["xcode"])
           PY
 
+      - name: Detect Apple Silicon reliably
+        run: |
+          set -euxo pipefail
+          # Upstream decides the Bazel binary by platform.processor(), which is
+          # empty on the current GitHub macOS images. It then downloads the
+          # x86_64 Bazel on an arm64 runner and Make.py dies with Errno 86
+          # ("Bad CPU type in executable") before the build even starts.
+          # platform.machine() reports arm64/x86_64 consistently on both images.
+          python3 - <<'PY'
+          import os, pathlib
+          p = pathlib.Path(os.environ["RUNNER_TEMP"]) / "telegram-ios/build-system/Make/BuildEnvironment.py"
+          s = p.read_text()
+          old = "platform.processor() == 'arm'"
+          new = "platform.machine() == 'arm64'"
+          if old not in s:
+              raise SystemExit("is_apple_silicon() detection not found")
+          p.write_text(s.replace(old, new, 1))
+          print("patched is_apple_silicon() to use platform.machine()")
+          PY
+
       - name: Apply ShapitoGram patch
         run: |
           set -euxo pipefail
