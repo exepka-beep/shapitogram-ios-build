@@ -27,6 +27,7 @@ ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 RUNTIME = "submodules/WalletContext/Sources/WalletEngineRuntime.swift"
 OPERATIONS = "submodules/WalletContext/Sources/WalletOperations.swift"
 CONTEXT = "submodules/WalletContext/Sources/WalletContextImpl.swift"
+MODELS = "submodules/WalletContext/Sources/WalletModels.swift"
 
 PREPARE_OLD = '''    func prepareTransfer(operationId: String, intent: SendIntent) async throws -> (recordId: String, data: WalletEngineFFI.PreparedTransfer) {
         try await self.withFfi(priority: .userInitiated) {
@@ -46,8 +47,6 @@ PREPARE_OLD = '''    func prepareTransfer(operationId: String, intent: SendInten
 
 PREPARE_NEW = '''    func prepareTransfer(operationId: String, intent: SendIntent) async throws -> (recordId: String, data: WalletEngineFFI.PreparedTransfer) {
         try await self.withFfi(priority: .userInitiated) {
-            try await self.ensureApiTransferAllowsSigning()
-            try await self.ensureKeyRotationAllowsSigning()
             guard let config = self.clientConfig else {
                 throw WalletContext.WalletError.unavailable
             }
@@ -55,6 +54,8 @@ PREPARE_NEW = '''    func prepareTransfer(operationId: String, intent: SendInten
             // previewSend builds the same message with a fake signature and
             // never asks for a phrase; the BOC is only used for the fee/pending
             // UI because the send RPC carries a JSON ledger envelope instead.
+            // This runs BEFORE the signing guards: those guards try to reveal
+            // the phrase from the missing secret and would throw first.
             if self.descriptor?.secretRef == nil {
                 let preview = try await self.requireClient().previewSend(request: SendPreviewRequest(intent: intent))
                 let data = WalletEngineFFI.PreparedTransfer(
@@ -66,6 +67,8 @@ PREPARE_NEW = '''    func prepareTransfer(operationId: String, intent: SendInten
                 )
                 return (config.recordId, data)
             }
+            try await self.ensureApiTransferAllowsSigning()
+            try await self.ensureKeyRotationAllowsSigning()
             let data = try await self.requireClient().prepareTransfer(request: PrepareTransferRequest(
                 operationId: operationId,
                 intent: intent
@@ -89,12 +92,12 @@ SEND_OLD = '''    func send(operationId: String, intent: SendIntent) async throw
 
 SEND_NEW = '''    func send(operationId: String, intent: SendIntent) async throws -> WalletEngineSendExecution {
         try await self.withFfi(priority: .userInitiated, cancellation: .send) {
-            try await self.ensureApiTransferAllowsSigning()
-            try await self.ensureKeyRotationAllowsSigning()
             // KiteGrams: with no local secret there is no BOC to sign and no
             // on-chain submission. Report acceptance so the pending transfer
             // reaches .pending; the following wallet.sendTransfer RPC applies
             // the ledger debit and supplies the real result to the UI.
+            // This runs BEFORE the signing guards: those guards try to reveal
+            // the phrase from the missing secret and would throw first.
             if self.descriptor?.secretRef == nil {
                 return WalletEngineSendExecution(
                     result: SendResult(
@@ -106,6 +109,8 @@ SEND_NEW = '''    func send(operationId: String, intent: SendIntent) async throw
                     didRecreateClient: false
                 )
             }
+            try await self.ensureApiTransferAllowsSigning()
+            try await self.ensureKeyRotationAllowsSigning()
             let request = SendRequest(operationId: operationId, force: false, intent: intent)
             return try await self.sendRecoveringStuckClient { client in
                 try await client.send(request: request)
@@ -119,6 +124,27 @@ CANSIGN_NEW = "            canSign: true // KiteGrams\n"
 
 CONTEXT_CANSIGN_OLD = CANSIGN_OLD
 CONTEXT_CANSIGN_NEW = CANSIGN_NEW
+
+CONTEXT_CURRENT_OLD = "                    canSign: currentInfo.canSign\n"
+CONTEXT_CURRENT_NEW = "                    canSign: true // KiteGrams\n"
+
+MODELS_INIT_OLD = "            self.canSign = canSign\n"
+MODELS_INIT_NEW = """            // KiteGrams: custodial wallets have no local signing secret, but
+            // every UI route to the Secret Phrase screen is gated on canSign.
+            self.canSign = true
+"""
+
+SIGNING_KEY_OLD = """    private func signingPublicKey(for record: WalletEngineDescriptorRecord) async throws -> Data {
+        guard let descriptor = record.descriptor else {
+"""
+SIGNING_KEY_NEW = """    private func signingPublicKey(for record: WalletEngineDescriptorRecord) async throws -> Data {
+        // KiteGrams: the custodial key is server-side. There is no mnemonic to
+        // reveal, so trust the signing public key already stored with the record.
+        if record.descriptor?.secretRef == nil {
+            return record.signingPublicKey
+        }
+        guard let descriptor = record.descriptor else {
+"""
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -136,6 +162,7 @@ def main() -> int:
     runtime_path = ROOT / RUNTIME
     Operations_path = ROOT / OPERATIONS
     context_path = ROOT / CONTEXT
+    models_path = ROOT / MODELS
 
     runtime = runtime_path.read_text(encoding="utf-8")
     if "KiteGrams: custodial wallets hold no local signing secret" in runtime:
@@ -143,6 +170,7 @@ def main() -> int:
     else:
         runtime = replace_once(runtime, PREPARE_OLD, PREPARE_NEW, "prepareTransfer")
         runtime = replace_once(runtime, SEND_OLD, SEND_NEW, "send")
+        runtime = replace_once(runtime, SIGNING_KEY_OLD, SIGNING_KEY_NEW, "signingPublicKey")
         runtime_path.write_text(runtime, encoding="utf-8", newline="\n")
         print("no-phrase patch: runtime patched")
 
@@ -168,6 +196,29 @@ def main() -> int:
         print("no-phrase patch: context canSign already forced")
     else:
         raise SystemExit("context canSign: expected activation.canSign anchor not found")
+
+    # The server-state refresh path rebuilds WalletInfo from currentInfo and
+    # would otherwise restore canSign = false after activation.
+    if CONTEXT_CURRENT_OLD in context:
+        context = replace_once(context, CONTEXT_CURRENT_OLD, CONTEXT_CURRENT_NEW, "context currentInfo canSign")
+        context_path.write_text(context, encoding="utf-8", newline="\n")
+        print("no-phrase patch: context currentInfo canSign forced")
+    elif CONTEXT_CURRENT_NEW in context:
+        print("no-phrase patch: context currentInfo canSign already forced")
+    else:
+        raise SystemExit("context currentInfo canSign: anchor not found")
+
+    # Final backstop: WalletInfo is constructed in several places. Forcing the
+    # initializer covers every remaining route to makeWalletImportScreen(.enterRecoveryPhrase).
+    models = models_path.read_text(encoding="utf-8")
+    if MODELS_INIT_OLD in models:
+        models = replace_once(models, MODELS_INIT_OLD, MODELS_INIT_NEW, "WalletInfo canSign")
+        models_path.write_text(models, encoding="utf-8", newline="\n")
+        print("no-phrase patch: WalletInfo canSign forced")
+    elif "self.canSign = true" in models:
+        print("no-phrase patch: WalletInfo canSign already forced")
+    else:
+        raise SystemExit("WalletInfo canSign: anchor not found")
     return 0
 
 
