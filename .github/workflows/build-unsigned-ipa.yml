@@ -25,7 +25,7 @@ jobs:
     # Swift rejects the TARGET_OS_* macros this codebase used back then, while its
     # Xcode 16.2 disagrees with xcrun about the iOS SDK version. The current
     # upstream compiles cleanly against the current toolchain.
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     timeout-minutes: 720
     env:
       # Pinned upstream commit (Telegram 13.1.1 — Wallet/Money screen). The patch in patches/ is written
@@ -116,25 +116,23 @@ jobs:
           print("xcode pinned to", d["xcode"])
           PY
 
-      - name: Detect Apple Silicon reliably
+      - name: Provide native ARM Bazel
         run: |
           set -euxo pipefail
-          # Upstream decides the Bazel binary by platform.processor(), which is
-          # empty on the current GitHub macOS images. It then downloads the
-          # x86_64 Bazel on an arm64 runner and Make.py dies with Errno 86
-          # ("Bad CPU type in executable") before the build even starts.
-          # platform.machine() reports arm64/x86_64 consistently on both images.
-          python3 - <<'PY'
-          import os, pathlib
-          p = pathlib.Path(os.environ["RUNNER_TEMP"]) / "telegram-ios/build-system/Make/BuildEnvironment.py"
-          s = p.read_text()
-          old = "platform.processor() == 'arm'"
-          new = "platform.machine() == 'arm64'"
-          if old not in s:
-              raise SystemExit("is_apple_silicon() detection not found")
-          p.write_text(s.replace(old, new, 1))
-          print("patched is_apple_silicon() to use platform.machine()")
-          PY
+          # The macos-26 image is Apple Silicon, but the Homebrew Python in PATH
+          # runs under Rosetta, so platform.processor() AND platform.machine()
+          # both report x86_64. Upstream then downloads the x86_64 Bazel and
+          # Make.py dies with Errno 86. Download the native arm64 binary here
+          # and pass it explicitly via --bazel, bypassing the broken detection.
+          echo "hw.optional.arm64=$(sysctl -n hw.optional.arm64 || true)"
+          echo "uname=$(uname -m)"
+          BAZEL_VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bazel"].split(":")[0])' "$RUNNER_TEMP/telegram-ios/versions.json")
+          BAZEL_PATH="$RUNNER_TEMP/telegram-ios/build-input/bazel-${BAZEL_VERSION}-darwin-arm64"
+          mkdir -p "$(dirname "$BAZEL_PATH")"
+          curl -fsSL "https://github.com/bazelbuild/bazel/releases/download/${BAZEL_VERSION}/bazel-${BAZEL_VERSION}-darwin-arm64" --output "$BAZEL_PATH"
+          chmod +x "$BAZEL_PATH"
+          "$BAZEL_PATH" --version
+          echo "BAZEL_PATH=$BAZEL_PATH" >> "$GITHUB_ENV"
 
       - name: Apply ShapitoGram patch
         run: |
@@ -478,6 +476,7 @@ jobs:
           set +e
           python3 -u "$SOURCE_DIR/build-system/Make/Make.py" \
             --bazelUserRoot="$BAZEL_USER_ROOT" \
+            --bazel="$BAZEL_PATH" \
             --overrideXcodeVersion \
             --cacheDir="$BAZEL_CACHE_DIR" \
             build \
