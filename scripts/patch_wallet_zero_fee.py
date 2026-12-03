@@ -72,6 +72,15 @@ FEE_BLOCK_NEW = '''            // KiteGrams: no on-chain fee for an internal-led
             let expiresAt: Int32 = Int32(clamping: Int64(currentWalletTimestamp()) + 300)
 '''
 
+UNUSED_BLOCK = '''            let canUseEstimatedFee: Bool
+            switch body {
+            case .empty, .comment:
+                canUseEstimatedFee = true
+            case .rawPayload:
+                canUseEstimatedFee = encryptComment
+            }
+'''
+
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
     count = source.count(old)
@@ -94,12 +103,19 @@ def main() -> int:
         print("zero-fee patch: fee estimate patched")
 
     operations = OPERATIONS.read_text(encoding="utf-8")
+    changed = False
+    if UNUSED_BLOCK in operations:
+        operations = replace_once(operations, UNUSED_BLOCK, "", "unused canUseEstimatedFee")
+        changed = True
+        print("zero-fee patch: removed unused canUseEstimatedFee")
     if "KiteGrams: no on-chain fee for an internal-ledger transfer" in operations:
         print("zero-fee patch: prepareTransfer already patched")
     else:
         operations = replace_once(operations, FEE_BLOCK, FEE_BLOCK_NEW, "prepareTransfer fee block")
-        OPERATIONS.write_text(operations, encoding="utf-8", newline="\n")
+        changed = True
         print("zero-fee patch: prepareTransfer patched")
+    if changed:
+        OPERATIONS.write_text(operations, encoding="utf-8", newline="\n")
     return 0
 
 
