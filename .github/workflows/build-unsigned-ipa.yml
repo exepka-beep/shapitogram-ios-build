@@ -224,6 +224,19 @@ jobs:
           grep -q 'canSign: true // KiteGrams' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletContextImpl.swift"
 
+      - name: Skip toncenter fee preview for ledger transfers
+        run: |
+          set -euxo pipefail
+          # telesrv does not broadcast TON and charges no network fee. The
+          # stock fee estimate calls previewSend/toncenter, which has no state
+          # for these custodial addresses, so the send screen died with
+          # "Transfer Failed" before wallet.sendTransfer was ever called.
+          python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_zero_fee.py" "$RUNNER_TEMP/telegram-ios"
+          grep -q 'KiteGrams: telesrv debits its internal ledger' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransferFeeEstimate.swift"
+          grep -q 'KiteGrams: no on-chain fee for an internal-ledger transfer' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletOperations.swift"
+
       - name: Show Move to My Wallet without the export cooldown
         run: |
           set -euxo pipefail
