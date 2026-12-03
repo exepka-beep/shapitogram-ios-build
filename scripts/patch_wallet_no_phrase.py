@@ -141,7 +141,7 @@ SIGNING_KEY_NEW = """    private func signingPublicKey(for record: WalletEngineD
         // KiteGrams: the custodial key is server-side. There is no mnemonic to
         // reveal, so trust the signing public key already stored with the record.
         if record.descriptor?.secretRef == nil {
-            return record.signingPublicKey
+            return record.signingPublicKey ?? Data()
         }
         guard let descriptor = record.descriptor else {
 """
