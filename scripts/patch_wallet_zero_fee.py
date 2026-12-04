@@ -14,6 +14,7 @@ ledger envelope installed by patch_wallet_ledger.py.
 """
 
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -21,8 +22,18 @@ SOURCES = ROOT / "submodules/WalletContext/Sources" if ROOT else None
 FEE = SOURCES / "WalletTransferFeeEstimate.swift" if SOURCES else None
 OPERATIONS = SOURCES / "WalletOperations.swift" if SOURCES else None
 
-FEE_ANCHOR = "            guard case .wallet = self.currentState.phase else { throw WalletContext.WalletError.unavailable }\n"
-FEE_NEW = FEE_ANCHOR + """            // KiteGrams: telesrv debits its internal ledger and charges no TON
+# Replace the whole body of WalletContextImpl.estimateTransferFee after the
+# phase guard. Inserting a bare `return` there leaves the original body
+# unreachable and Swift 6 rejects it with
+#   error: code after 'return' will never be executed
+FEE_PATTERN = re.compile(
+    r"(            guard case \.wallet = self\.currentState\.phase else \{ throw WalletContext\.WalletError\.unavailable \}\n)"
+    r".*?"
+    r"(            return WalletContext\.TransferFeeEstimate\(fee: fee\)\n)",
+    re.DOTALL,
+)
+FEE_MARKER = "KiteGrams: telesrv debits its internal ledger"
+FEE_REPLACEMENT = """            // KiteGrams: telesrv debits its internal ledger and charges no TON
             // network fee. previewSend needs toncenter emulation, which has no
             // data for these custodial addresses and used to abort the send.
             return WalletContext.TransferFeeEstimate(fee: 0)
@@ -95,10 +106,13 @@ def main() -> int:
         return 2
 
     fee_source = FEE.read_text(encoding="utf-8")
-    if "KiteGrams: telesrv debits its internal ledger" in fee_source:
+    if FEE_MARKER in fee_source:
         print("zero-fee patch: fee estimate already patched")
     else:
-        fee_source = replace_once(fee_source, FEE_ANCHOR, FEE_NEW, "estimateTransferFee")
+        m = FEE_PATTERN.search(fee_source)
+        if m is None:
+            raise SystemExit("estimateTransferFee: expected body anchor not found")
+        fee_source = fee_source[:m.start()] + m.group(1) + FEE_REPLACEMENT + fee_source[m.end():]
         FEE.write_text(fee_source, encoding="utf-8", newline="\n")
         print("zero-fee patch: fee estimate patched")
 
