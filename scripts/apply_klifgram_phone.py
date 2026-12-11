@@ -1,4 +1,4 @@
-"""Teach the iOS client ShapitoGram's own +1337 numbering plan.
+"""Teach the iOS client KlifGram's own +1337 numbering plan.
 
 Why this exists
 ---------------
@@ -14,7 +14,7 @@ region prefix through `customFormatter`, gets nil for anything that is not a
 real code, and falls back to `phoneFormatter.updateText`, which rewrites the
 typed `1` into `+1`. The user cannot enter 1337 at all.
 
-The server does advertise the range as country `ZZ` ("ShapitoGram") through
+The server does advertise the range as country `ZZ` ("KlifGram") through
 `help.getCountriesList`, and a client that has that list behaves correctly.
 This patch makes the client work regardless: the number is recognised before
 any list lookup, so a stale cache, an older server or a failed
@@ -39,7 +39,7 @@ patch adds, so its presence in a built binary is provable rather than inferred.
 import os
 import sys
 
-MARKER = "ShapitoGram: +1337 plan"
+MARKER = "KlifGram: +1337 plan"
 
 COUNTRY_TARGET = os.path.join(
     "submodules", "CountrySelectionUI", "Sources",
@@ -58,35 +58,35 @@ SETUP_REPLACEMENT = """    public static func setupCountryCodes(countries: [Coun
         countryCodes = countries
         countryCodesByPrefix = codesByPrefix
 
-        // ShapitoGram: +1337 plan.
+        // KlifGram: +1337 plan.
         //
         // 1337 is not a calling code but begins with "1", so without an entry
         // here the login screen resolves it to the USA and rewrites the typed
         // "1" into "+1" -- the number can never be entered. The server lists
         // the range as country ZZ; do not depend on that list having arrived.
         if countryCodesByPrefix["1337"] == nil {
-            let shapitoGramCode = Country.CountryCode(code: "1337", prefixes: [], patterns: ["XXXXX"])
-            let shapitoGram = Country(
+            let klifGramCode = Country.CountryCode(code: "1337", prefixes: [], patterns: ["XXXXX"])
+            let klifGram = Country(
                 id: "ZZ",
-                name: "ShapitoGram",
+                name: "KlifGram",
                 localizedName: nil,
-                countryCodes: [shapitoGramCode],
+                countryCodes: [klifGramCode],
                 hidden: false
             )
-            countryCodes.append(shapitoGram)
-            countryCodesByPrefix["1337"] = (shapitoGram, shapitoGramCode)
+            countryCodes.append(klifGram)
+            countryCodesByPrefix["1337"] = (klifGram, klifGramCode)
         }
     }"""
 
 PHONE_ANCHOR = """public func formatPhoneNumber(_ string: String) -> String {
     do {"""
 
-PHONE_REPLACEMENT = """// ShapitoGram: +1337 plan.
+PHONE_REPLACEMENT = """// KlifGram: +1337 plan.
 //
 // The range is not a calling code, but it starts with "1", so libphonenumber
 // parses +1337... as a United States number and prints "+1 (337) 123-3".
 // Recognise it before the parser ever sees it.
-private func shapitoGramPhoneNumber(_ string: String) -> String? {
+private func klifGramPhoneNumber(_ string: String) -> String? {
     let digits = string.filter { $0 >= "0" && $0 <= "9" }
     guard digits.count > 4, digits.hasPrefix("1337") else {
         return nil
@@ -95,9 +95,9 @@ private func shapitoGramPhoneNumber(_ string: String) -> String? {
 }
 
 public func formatPhoneNumber(_ string: String) -> String {
-    // ShapitoGram: +1337 plan.
-    if let shapitoGram = shapitoGramPhoneNumber(string) {
-        return shapitoGram
+    // KlifGram: +1337 plan.
+    if let klifGram = klifGramPhoneNumber(string) {
+        return klifGram
     }
 
     do {"""
@@ -106,10 +106,10 @@ CONTEXT_ANCHOR = """public func formatPhoneNumber(context: AccountContext, numbe
     if let pattern = lookupPatternByNumber(number, configuration: context.currentCountriesConfiguration.with { $0 }) {"""
 
 CONTEXT_REPLACEMENT = """public func formatPhoneNumber(context: AccountContext, number: String) -> String {
-    // ShapitoGram: +1337 plan -- keep the prefix whole instead of letting
+    // KlifGram: +1337 plan -- keep the prefix whole instead of letting
     // libphonenumber read it as +1 337.
-    if let shapitoGram = shapitoGramPhoneNumber(number) {
-        return shapitoGram
+    if let klifGram = klifGramPhoneNumber(number) {
+        return klifGram
     }
 
     if let pattern = lookupPatternByNumber(number, configuration: context.currentCountriesConfiguration.with { $0 }) {"""
@@ -169,7 +169,7 @@ def patch(path, edits):
 
 def main():
     if len(sys.argv) < 2:
-        raise SystemExit("usage: apply_shapitogram_phone.py <source_dir>")
+        raise SystemExit("usage: apply_klifgram_phone.py <source_dir>")
 
     source_dir = sys.argv[1]
 

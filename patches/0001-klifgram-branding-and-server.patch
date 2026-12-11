@@ -20,14 +20,14 @@ diff --git a/submodules/TelegramCore/Sources/Network/Network.swift b/submodules/
 -                    5: ["149.154.171.5", "2001:b28:f23f:f005::a"]
 -                ]
 -            }
-+            // ShapitoGram: this build talks to our own MTProto server and nothing
++            // KlifGram: this build talks to our own MTProto server and nothing
 +            // else. The list below is only the bootstrap set used before the first
 +            // help.getConfig response; afterwards the server supplies its own
 +            // address list, so Telegram's production datacenters are never used.
 +            // Rewritten by scripts/apply_server.py (CUSTOM_HOST / CUSTOM_HOST_ALT);
 +            // the value below is only what a manual, script-less build would get.
 +            seedAddressList = [
-+                2: ["94.156.170.106"]
++                2: ["2.26.81.72"]
 +            ]
              
              for (id, ips) in seedAddressList {
@@ -44,7 +44,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
              <key>CFBundleURLSchemes</key>
              <array>
 -                <string>telegram</string>
-+                <string>shapitogram</string>
++                <string>klifgram</string>
              </array>
          </dict>
          <dict>
@@ -54,8 +54,8 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
              <array>
 -                <string>tg</string>
 -                <string>tonsite</string>
-+                <string>shapitogram-compat</string>
-+                <string>shapitogram-site</string>
++                <string>klifgram-compat</string>
++                <string>klifgram-site</string>
                  <string>ton</string>
                  <string>tc</string>
              </array>
@@ -65,7 +65,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
      """
      <key>CFBundleDisplayName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      """
  )
  
@@ -74,7 +74,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
      <string>{telegram_bundle_id}.Share</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -83,7 +83,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
      <string>{telegram_bundle_id}.NotificationContent</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -92,7 +92,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
      <string>{telegram_bundle_id}.Widget</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -101,7 +101,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
      <string>{telegram_bundle_id}.SiriIntents</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -110,7 +110,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
      <string>{telegram_bundle_id}.BroadcastUpload</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -119,7 +119,7 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
      <string>{telegram_bundle_id}.NotificationService</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -128,12 +128,12 @@ diff --git a/Telegram/BUILD b/Telegram/BUILD
      <string>en</string>
      <key>CFBundleDisplayName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>ShapitoGram</string>
++    <string>KlifGram</string>
      <key>CFBundlePackageType</key>
      <string>APPL</string>
      <key>CFBundleSignature</key>

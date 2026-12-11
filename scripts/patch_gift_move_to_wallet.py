@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Show KiteGrams' Move to My Wallet action on eligible iOS gifts.
+"""Show KlifGram' Move to My Wallet action on eligible iOS gifts.
 
 Stock Telegram gates the action with the blockchain export cooldown:
-``canExportDate`` must exist and be in the past. KiteGrams moves a gift into
+``canExportDate`` must exist and be in the past. KlifGram moves a gift into
 its own custodial ledger, so there is no TON export and no cooldown. This patch
 keeps the stock wording for non-wallet gifts, but when a wallet is connected it
 shows Move to My Wallet immediately, including wallet-bound gifts where the
@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 RELATIVE_PATH = "submodules/TelegramUI/Sources/SharedAccountContext.swift"
 
-MARKER = "KiteGrams: wallet-bound gifts can move immediately"
+MARKER = "KlifGram: wallet-bound gifts can move immediately"
 
 CONTACT_OPTIONS_OLD = '''            var subtitle: String?
             if let canExportDate {
@@ -31,7 +31,7 @@ CONTACT_OPTIONS_OLD = '''            var subtitle: String?
                 contactOptions = .single([
 '''
 
-CONTACT_OPTIONS_NEW = '''            // KiteGrams: wallet-bound gifts can move immediately.
+CONTACT_OPTIONS_NEW = '''            // KlifGram: wallet-bound gifts can move immediately.
             let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
             var subtitle: String?
             if let canExportDate, currentTime <= canExportDate {
@@ -56,7 +56,7 @@ EXPORT_ALERT_NEW = '''        presentExportAlertImpl = { [weak controller] in
             guard let controller, case let .starGiftTransfer(_, reference, gift, _, canExportDate, _) = source else {
                 return
             }
-            // The KiteGrams ledger has no TON export cooldown.
+            // The KlifGram ledger has no TON export cooldown.
             let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
             if let walletAddress = context.walletContext?.stateValue.walletAddress, let navigationController = controller.navigationController as? NavigationController {
 '''

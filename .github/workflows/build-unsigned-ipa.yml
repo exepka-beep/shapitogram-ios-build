@@ -1,6 +1,6 @@
-name: Build ShapitoGram Unsigned IPA
+name: Build KlifGram Unsigned IPA
 
-# Builds an unsigned iOS .ipa of the ShapitoGram client from upstream Telegram-iOS.
+# Builds an unsigned iOS .ipa of the KlifGram client from upstream Telegram-iOS.
 # The output is intentionally unsigned: it is meant to be signed at install time
 # with a free Apple ID via Sideloadly / AltStore / 3uTools.
 #
@@ -36,10 +36,10 @@ jobs:
       # to run. Verified locally: applies with no fuzz and no offsets.
       UPSTREAM_REF: fb0e62ba8a14
 
-      # ShapitoGram branding, applied to the built product.
-      CUSTOM_APP_NAME: ShapitoGram
-      CUSTOM_BUNDLE_ID: com.shapitogram.messenger
-      CUSTOM_URL_SCHEME: shapitogram
+      # KlifGram branding, applied to the built product.
+      CUSTOM_APP_NAME: KlifGram
+      CUSTOM_BUNDLE_ID: com.klifgram.messenger
+      CUSTOM_URL_SCHEME: klifgram
 
       # Наш MTProto-сервер: seed-адрес, к которому клиент идёт при первом старте.
       # Применяется скриптом scripts/apply_server.py поверх патча — правка кода
@@ -51,7 +51,7 @@ jobs:
       # украшение: домен переживает смену IP у хостера, а IP выручает, если у
       # пользователя не резолвится DNS. Потерять bootstrap-адрес нельзя — без
       # него клиент не доживёт до help.getConfig, где сервер отдаёт свой список.
-      CUSTOM_HOST: 2.26.81.165
+      CUSTOM_HOST: 2.26.81.72
       CUSTOM_HOST_ALT: ""
       CUSTOM_PORT: "2398"
 
@@ -78,7 +78,7 @@ jobs:
       # Notification/Intents are dropped as well: every extension needs its own
       # provisioning profile, and a free Apple ID can neither grant the App Group
       # they all read from nor provision that many App IDs. Leaving them in makes
-      # Sideloadly fail, and ShapitoGram does not use them anyway.
+      # Sideloadly fail, and KlifGram does not use them anyway.
       IPA_DROP_PLUGINS: Watch,Widget,BroadcastUpload,Share,Notification,Intents
 
     steps:
@@ -138,7 +138,7 @@ jobs:
           "$BAZEL_PATH" --version
           echo "BAZEL_PATH=$BAZEL_PATH" >> "$GITHUB_ENV"
 
-      - name: Apply ShapitoGram patch
+      - name: Apply KlifGram patch
         run: |
           set -euxo pipefail
           # Invoked through bash on purpose: files added over the GitHub contents
@@ -205,7 +205,7 @@ jobs:
           # JSON envelope, so swap only the RPC payload; fee preview keeps using
           # the original BOC.
           python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_ledger.py" "$RUNNER_TEMP/telegram-ios"
-          grep -q 'kitegramsLedgerTransferData' \
+          grep -q 'klifgramLedgerTransferData' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransfers.swift"
 
       - name: Spend the custodial ledger without a secret phrase
@@ -221,7 +221,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_no_phrase.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'custodial wallets hold no local signing secret' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletEngineRuntime.swift"
-          grep -q 'canSign: true // KiteGrams' \
+          grep -q 'canSign: true // KlifGram' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletContextImpl.swift"
 
       - name: Skip toncenter fee preview for ledger transfers
@@ -232,19 +232,19 @@ jobs:
           # for these custodial addresses, so the send screen died with
           # "Transfer Failed" before wallet.sendTransfer was ever called.
           python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_zero_fee.py" "$RUNNER_TEMP/telegram-ios"
-          grep -q 'KiteGrams: telesrv debits its internal ledger' \
+          grep -q 'KlifGram: telesrv debits its internal ledger' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransferFeeEstimate.swift"
-          grep -q 'KiteGrams: no on-chain fee for an internal-ledger transfer' \
+          grep -q 'KlifGram: no on-chain fee for an internal-ledger transfer' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletOperations.swift"
 
       - name: Show Move to My Wallet without the export cooldown
         run: |
           set -euxo pipefail
-          # KiteGrams moves unique gifts into its own ledger. The stock UI hides
+          # KlifGram moves unique gifts into its own ledger. The stock UI hides
           # the action until canExportDate elapses and omits it entirely for
           # wallet-bound gifts, so expose it whenever a wallet is connected.
           python3 "$GITHUB_WORKSPACE/scripts/patch_gift_move_to_wallet.py" "$RUNNER_TEMP/telegram-ios"
-          grep -q 'KiteGrams: wallet-bound gifts can move immediately' \
+          grep -q 'KlifGram: wallet-bound gifts can move immediately' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/SharedAccountContext.swift"
 
       - name: Patch iOS 27-only API for Xcode 26
@@ -380,8 +380,8 @@ jobs:
           # current pin) and two of our builds cannot be told apart on the device.
           # Shift it into our own range so each iteration is identifiable in
           # Settings -> General -> iPhone Storage.
-          SHAPITOGRAM_BUILD_BASE=800000
-          BUILD_NUMBER="$((SHAPITOGRAM_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
+          KLIFGRAM_BUILD_BASE=800000
+          BUILD_NUMBER="$((KLIFGRAM_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
           BAZEL_CACHE_DIR="$RUNNER_TEMP/bazel-disk-cache"
           mkdir -p "$BAZEL_CACHE_DIR"
 
@@ -459,7 +459,7 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes \
             -keyout "$RUNNER_TEMP/profile-resigner.key" \
             -out "$RUNNER_TEMP/profile-resigner.pem" \
-            -days 3650 -subj "/CN=ShapitoGram Profile Resigner"
+            -days 3650 -subj "/CN=KlifGram Profile Resigner"
           openssl x509 -in "$RUNNER_TEMP/profile-resigner.pem" -outform der \
             -out "$SOURCE_DIR/build-system/fake-codesigning/certs/ProfileResigner.cer"
 
@@ -524,7 +524,7 @@ jobs:
           SOURCE_DIR="$RUNNER_TEMP/telegram-ios"
           OUTPUT_DIR="$RUNNER_TEMP/artifacts"
           ARTIFACTS_DIR="$SOURCE_DIR/build/artifacts"
-          WORK_DIR="$RUNNER_TEMP/shapitogram-ipa-work"
+          WORK_DIR="$RUNNER_TEMP/klifgram-ipa-work"
           mkdir -p "$OUTPUT_DIR"
 
           # The IPA name follows the app name in the configuration used above, but
@@ -626,10 +626,10 @@ jobs:
           find "$WORK_DIR/Payload" -type d -name "_CodeSignature" -prune -exec rm -rf {} +
           find "$WORK_DIR/Payload" -type f -name "embedded.mobileprovision" -delete
 
-          rm -f "$OUTPUT_DIR/ShapitoGram-unsigned.ipa"
+          rm -f "$OUTPUT_DIR/KlifGram-unsigned.ipa"
           (
             cd "$WORK_DIR"
-            /usr/bin/zip -q -r -y -9 "$OUTPUT_DIR/ShapitoGram-unsigned.ipa" Payload
+            /usr/bin/zip -q -r -y -9 "$OUTPUT_DIR/KlifGram-unsigned.ipa" Payload
           )
 
           # Make.py writes the symbol archive next to the IPA. Best effort: a
@@ -646,6 +646,6 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ShapitoGram-unsigned-ipa-${{ env.BUILD_NUMBER }}
+          name: KlifGram-unsigned-ipa-${{ env.BUILD_NUMBER }}
           path: ${{ runner.temp }}/artifacts
           if-no-files-found: error

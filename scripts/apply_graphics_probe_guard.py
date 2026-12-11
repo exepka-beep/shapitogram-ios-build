@@ -56,7 +56,7 @@ import sys
 
 TARGET = os.path.join("submodules", "Display", "Source", "GenerateImage.swift")
 
-MARKER = "ShapitoGram: legacy graphics context probe"
+MARKER = "KlifGram: legacy graphics context probe"
 
 ANCHOR = "    if #available(iOS 10.0, *) {\n        let opaqueFormat = UIGraphicsImageRendererFormat()\n"
 
@@ -76,8 +76,8 @@ REPLACEMENT = (
     "    // cannot fold an environment lookup, so nothing is provably dead. Default is\n"
     "    // the legacy path; setting XT_IMAGERENDERER=1 in the scheme restores the\n"
     "    // modern one for comparison.\n"
-    "    let shapitoUseImageRendererProbe = ProcessInfo.processInfo.environment[\"XT_IMAGERENDERER\"] != nil\n"
-    "    if #available(iOS 10.0, *), shapitoUseImageRendererProbe {\n"
+    "    let klifUseImageRendererProbe = ProcessInfo.processInfo.environment[\"XT_IMAGERENDERER\"] != nil\n"
+    "    if #available(iOS 10.0, *), klifUseImageRendererProbe {\n"
     "        let opaqueFormat = UIGraphicsImageRendererFormat()\n"
 )
 

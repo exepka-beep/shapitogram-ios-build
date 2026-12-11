@@ -56,13 +56,13 @@ import sys
 
 TARGET = os.path.join("submodules", "CloudData", "Sources", "CloudData.swift")
 
-MARKER = "ShapitoGram: CloudKit backup datacenter lookup disabled"
+MARKER = "KlifGram: CloudKit backup datacenter lookup disabled"
 
 FUNC_SIGNATURE = "private func fetchRawData(prefix: String) -> Signal<Data, FetchError> {"
 
 REPLACEMENT_FUNC = '''private func fetchRawData(prefix: String) -> Signal<Data, FetchError> {
     return Signal { subscriber in
-        // ShapitoGram: CloudKit emergency-datacenter lookup disabled.
+        // KlifGram: CloudKit emergency-datacenter lookup disabled.
         //
         // CKContainer.default() traps with brk #1 (EXC_BREAKPOINT / SIGTRAP)
         // when the process has no com.apple.developer.icloud-container-identifiers
@@ -76,7 +76,7 @@ REPLACEMENT_FUNC = '''private func fetchRawData(prefix: String) -> Signal<Data, 
         // skipping it costs nothing. An immediate error is a path the callers
         // already handle: fetch() maps it to nil and authorization proceeds
         // without backup datacenter data.
-        print("ShapitoGram: CloudKit backup datacenter lookup disabled for prefix", prefix)
+        print("KlifGram: CloudKit backup datacenter lookup disabled for prefix", prefix)
         subscriber.putError(.generic)
         return ActionDisposable {
         }

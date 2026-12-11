@@ -50,10 +50,10 @@ ANCHOR = (
     "        (id)kSecAttrKeySizeInBits: @256,\n"
 )
 
-MARKER = "ShapitoGram: SecAccessControlCreateWithFlags returns NULL"
+MARKER = "KlifGram: SecAccessControlCreateWithFlags returns NULL"
 
 GUARD = (
-    "    // ShapitoGram: SecAccessControlCreateWithFlags returns NULL when the\n"
+    "    // KlifGram: SecAccessControlCreateWithFlags returns NULL when the\n"
     "    // requested protection class is unavailable (for example when the device\n"
     "    // has no passcode). Inserting that NULL into the dictionary literal below\n"
     "    // raises NSInvalidArgumentException and kills the app on the spot, so bail\n"

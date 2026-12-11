@@ -1,6 +1,6 @@
-# ShapitoGram — iOS build
+# KlifGram — iOS build
 
-Собирает **unsigned `.ipa`** клиента ShapitoGram из upstream Telegram-iOS прямо в GitHub Actions.
+Собирает **unsigned `.ipa`** клиента KlifGram из upstream Telegram-iOS прямо в GitHub Actions.
 Подписи нет намеренно: `.ipa` подписывается при установке вашим Apple ID
 (Sideloadly / AltStore / 3uTools), платный Developer Account не нужен.
 
@@ -29,7 +29,7 @@
 | `scripts/apply_clouddata_guard.py` | Не даёт CloudKit упасть на `CKContainer.default()` без entitlement |
 | `scripts/apply_siri_guard.py` | Отключает Siri — `INPreferences` бросает исключение без entitlement |
 | `scripts/slim_ipa.sh` | Выкидывает лишние расширения, локали, символы |
-| `patches/0001-shapitogram-branding-and-server.patch` | Брендинг (имя, bundle id, URL-схемы) + сид-адрес |
+| `patches/0001-klifgram-branding-and-server.patch` | Брендинг (имя, bundle id, URL-схемы) + сид-адрес |
 | `config/server-rsa-public.pem` | Публичный RSA-ключ сервера — **заглушка**, заполняется перед сборкой |
 | `check_pipeline.py` | Проверяет YAML, env, файлы шагов и сам вызывает `tools/check_patch.py` |
 | `tools/check_patch.py` | Счётчики строк в `@@`-заголовках патча — иначе `corrupt patch` только в CI |
@@ -61,7 +61,7 @@ and write**, и **Administration = Read and write**, если пользуешь
 
 ### 2. Репозиторий сборки
 
-Создать на GitHub пустой репозиторий (например `exepka-beep/shapitogram-ios-build`).
+Создать на GitHub пустой репозиторий (например `exepka-beep/klifgram-ios-build`).
 **Публичный** — иначе macOS-минуты Actions тарифицируются ×10, а бесплатных 2000 минут
 в месяц хватает всего на 2–3 сборки. Секретов в репозитории нет: в патче только
 брендинг и адрес сервера, который и так виден по DNS.
@@ -83,10 +83,10 @@ python push_to_github.py --create --public --owner <owner> --repo <repo>
 В workflow заполнено так:
 
 ```yaml
-CUSTOM_HOST: shapitogram.xyz
-CUSTOM_HOST_ALT: 94.156.170.106                            # fallback, можно убрать
+CUSTOM_HOST: klifgram.xyz
+CUSTOM_HOST_ALT: 2.26.81.72                            # fallback, можно убрать
 CUSTOM_PORT: "2398"
-SERVER_INFO_URL: "https://shapitogram.xyz/owpengram/server-info"   # либо пусто
+SERVER_INFO_URL: "https://klifgram.xyz/owpengram/server-info"   # либо пусто
 ```
 
 **Почему два адреса.** В Telegram `seedAddressList` — это *список* на дата-центр, и
@@ -116,8 +116,8 @@ python push_to_github.py
 сборку**: IPA с чужим ключом всё равно повиснет на чёрном сплэше, и отлаживать это
 дороже, чем прочитать одну красную строку в логе.
 
-**Что уже проверено (09.10.2026).** Эндпоинт `https://shapitogram.xyz/owpengram/server-info`
-отвечает `200` и отдаёт `name=ShapitoGram`, `dc_id=2`. Фингерпринт, который считает
+**Что уже проверено (09.10.2026).** Эндпоинт `https://klifgram.xyz/owpengram/server-info`
+отвечает `200` и отдаёт `name=KlifGram`, `dc_id=2`. Фингерпринт, который считает
 `fetch_server_key.py` (`0x1466b1b3af48f70b`), совпадает с `rsa_fingerprint` из логов
 сервера (`1470057713681102603`) — значит вшивается ровно тот ключ, которым сервер
 отвечает в `resPQ`. Формат ответа — PKCS#1 (`BEGIN RSA PUBLIC KEY`), и `apply_rsa_key.py`
@@ -143,7 +143,7 @@ python tools/test_apply_server.py # 7 сценариев прошивки адр
 
 ### 5. Сборка
 
-Через веб: Actions → **Build ShapitoGram Unsigned IPA** → *Run workflow*.
+Через веб: Actions → **Build KlifGram Unsigned IPA** → *Run workflow*.
 
 Или одной командой, без веб-интерфейса — `tools/run_build.py` заливает конвейер,
 запускает workflow, следит за ним и скачивает артефакт:
@@ -160,7 +160,7 @@ python tools/run_build.py download <run_id>            # скачать арте
 
 Первая сборка идёт **60–90 минут** (Bazel тянет webrtc, tgcalls, td и компилирует их),
 последующие быстрее за счёт кэша Bazel. По окончании — артефакт
-`ShapitoGram-unsigned-ipa-<N>`.
+`KlifGram-unsigned-ipa-<N>`.
 
 Локально (нужен macOS + Xcode) то же самое:
 
@@ -169,9 +169,9 @@ git clone https://github.com/TelegramMessenger/Telegram-iOS.git src
 git -C src checkout 6ad963e5b62d354da79040f388ae2b9132fb17b8
 git -C src submodule update --init --recursive
 ./scripts/apply_mods.sh "$PWD/src"
-CUSTOM_HOST=shapitogram.xyz CUSTOM_HOST_ALT=94.156.170.106 CUSTOM_PORT=2398 \
+CUSTOM_HOST=klifgram.xyz CUSTOM_HOST_ALT=2.26.81.72 CUSTOM_PORT=2398 \
   python3 scripts/apply_server.py "$PWD/src"
-python3 scripts/fetch_server_key.py --domain shapitogram.xyz --out config/server-rsa-public.pem
+python3 scripts/fetch_server_key.py --domain klifgram.xyz --out config/server-rsa-public.pem
 python3 scripts/apply_rsa_key.py "$PWD/src" config/server-rsa-public.pem
 ```
 
@@ -195,9 +195,9 @@ python3 scripts/apply_rsa_key.py "$PWD/src" config/server-rsa-public.pem
 Сид-лист — только бутстрап: после первого `help.getConfig` сервер сам отдаёт клиенту
 свой список адресов, поэтому в продовые ДЦ Telegram клиент не уходит.
 
-**`Telegram/BUILD`** — `CFBundleDisplayName` / `CFBundleName` → `ShapitoGram`,
-URL-схемы `telegram` / `tg` / `tonsite` → `shapitogram` / `shapitogram-compat` /
-`shapitogram-site`. Bundle id (`com.shapitogram.messenger`) подставляется на этапе
+**`Telegram/BUILD`** — `CFBundleDisplayName` / `CFBundleName` → `KlifGram`,
+URL-схемы `telegram` / `tg` / `tonsite` → `klifgram` / `klifgram-compat` /
+`klifgram-site`. Bundle id (`com.klifgram.messenger`) подставляется на этапе
 сборки артефакта в `Collect artifacts`.
 
 ## Номер сборки
@@ -206,16 +206,16 @@ Upstream выводит `CFBundleVersion` из количества коммит
 пинованного коммита носят один номер. Сдвигаем его в свой диапазон:
 
 ```sh
-SHAPITOGRAM_BUILD_BASE=800000
-BUILD_NUMBER=$((SHAPITOGRAM_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))
+KLIFGRAM_BUILD_BASE=800000
+BUILD_NUMBER=$((KLIFGRAM_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))
 ```
 
-`800000` выбран так, чтобы номера сборок ShapitoGram не пересекались с XTree Gram
+`800000` выбран так, чтобы номера сборок KlifGram не пересекались с XTree Gram
 (там `900000`): приложения разные, но так их не спутать в отчётах.
 
 Номер дописывается в **имя** приложения намеренно: iOS нигде в интерфейсе не показывает
 `CFBundleVersion`, поэтому без этого все сборки выглядят одинаково. Видно в
-*Настройки → Основные → Хранилище iPhone* — например `ShapitoGram 834474`.
+*Настройки → Основные → Хранилище iPhone* — например `KlifGram 834474`.
 
 ## Пять подводных камней самосборки
 

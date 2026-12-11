@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download the MTProto public key of the ShapitoGram server.
+"""Download the MTProto public key of the KlifGram server.
 
 Why this exists
 ---------------
@@ -116,7 +116,7 @@ def build_url(args):
 def fetch(url, insecure, timeout):
     context = ssl._create_unverified_context() if insecure else ssl.create_default_context()
     request = urllib.request.Request(url, headers={
-        "User-Agent": "shapitogram-ios-pipeline/1.0",
+        "User-Agent": "klifgram-ios-pipeline/1.0",
         "Accept": "application/json",
     })
     try:

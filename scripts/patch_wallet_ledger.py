@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send KiteGrams ledger transfers from the stock iOS wallet screen.
+"""Send KlifGram ledger transfers from the stock iOS wallet screen.
 
 The upstream iOS wallet prepares a signed TON BOC and posts those bytes as
 wallet.sendTransfer.data_normal. Self-hosted telesrv does not broadcast TON: it
@@ -16,10 +16,10 @@ RELATIVE_PATH = "submodules/WalletContext/Sources/WalletTransfers.swift"
 
 HELPER_ANCHOR = "struct WalletTransferData: Sendable {"
 
-HELPER = '''// KiteGrams: telesrv keeps GRAM balances in its own ledger, so the RPC wants a
+HELPER = '''// KlifGram: telesrv keeps GRAM balances in its own ledger, so the RPC wants a
 // small version-2 envelope instead of a signed TON BOC. The wallet engine still
 // prepares the BOC for fee preview and the pending-transfer UI.
-private func kitegramsLedgerTransferData(recipient: String, randomId: Int64, amount: Int64, comment: String?, fallback: Data) -> Data {
+private func klifgramLedgerTransferData(recipient: String, randomId: Int64, amount: Int64, comment: String?, fallback: Data) -> Data {
     var envelope: [String: Any] = [
         "version": 2,
         "recipient_address": recipient,
@@ -40,7 +40,7 @@ private func kitegramsLedgerTransferData(recipient: String, randomId: Int64, amo
 CALL_OLD = '''                request.start(self.engine.wallet.sendTransfer(dataNormal: data.normal, dataGasless: data.gasless,
                     recipientPeerId: recipientPeerId, randomId: randomId, pendingMessage: submittedPending.pendingMessage))'''
 
-CALL_NEW = '''                let ledgerData = kitegramsLedgerTransferData(
+CALL_NEW = '''                let ledgerData = klifgramLedgerTransferData(
                     recipient: prepared.recipient,
                     randomId: randomId,
                     amount: pending.amount,
@@ -57,7 +57,7 @@ def main() -> int:
         return 2
     path = pathlib.Path(sys.argv[1]) / RELATIVE_PATH
     source = path.read_text(encoding="utf-8")
-    if "kitegramsLedgerTransferData" in source:
+    if "klifgramLedgerTransferData" in source:
         print("wallet ledger envelope: already patched")
         return 0
     if source.count(HELPER_ANCHOR) != 1:

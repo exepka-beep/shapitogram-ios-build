@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Let ShapitoGram run without an App Group container.
+"""Let KlifGram run without an App Group container.
 
 Telegram-iOS keeps its data in the shared App Group container
 ``group.<bundle id>``. Reading it requires the
@@ -20,7 +20,7 @@ the window stays empty and the user sees a permanently black launch screen.
 
 This script makes the lookup fall back to the app's own Documents directory, so
 the app runs with a private container instead. Nothing is shared with the
-extensions any more, which is fine: ShapitoGram ships without extensions.
+extensions any more, which is fine: KlifGram ships without extensions.
 
 Usage: apply_app_group_fallback.py <telegram-ios-source-dir>
 """
@@ -36,7 +36,7 @@ OLD = (
 )
 
 NEW = (
-    "        // ShapitoGram: a free Apple ID provisioning profile cannot grant the\n"
+    "        // KlifGram: a free Apple ID provisioning profile cannot grant the\n"
     '        // "com.apple.security.application-groups" entitlement, so the shared\n'
     "        // container is nil on sideloaded builds. The guard further down then\n"
     '        // bails out with an "Error 2" alert that cannot be presented yet (no\n'
@@ -53,7 +53,7 @@ NEW = (
     "(.documentDirectory, .userDomainMask, true)[0])\n"
 )
 
-MARKER = "ShapitoGram: a free Apple ID provisioning profile cannot grant the"
+MARKER = "KlifGram: a free Apple ID provisioning profile cannot grant the"
 
 
 def read_text_raw(path):

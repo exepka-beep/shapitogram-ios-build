@@ -80,7 +80,7 @@ while IFS= read -r -d '' lproj_dir; do
   esac
 done < <(find "$APP_DIR" -type d -name "*.lproj" -print0)
 
-# ShapitoGram: `xcrun strip -x` used to run over every Mach-O here, swallowing its
+# KlifGram: `xcrun strip -x` used to run over every Mach-O here, swallowing its
 # exit status with `|| true`. That was the only step in the whole pipeline that
 # rewrites code binaries after the build produced and signed them, and the crash
 # we are chasing is "the main thread jumps into unmapped memory" inside the

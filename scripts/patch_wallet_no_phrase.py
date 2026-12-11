@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spend KiteGrams' custodial ledger from the stock iOS wallet without a phrase.
+"""Spend KlifGram' custodial ledger from the stock iOS wallet without a phrase.
 
 telesrv derives the account wallet from a server-side ed25519 key: there is no
 BIP39/TON mnemonic, so the stock ``Secret Phrase`` import screen can never be
@@ -50,7 +50,7 @@ PREPARE_NEW = '''    func prepareTransfer(operationId: String, intent: SendInten
             guard let config = self.clientConfig else {
                 throw WalletContext.WalletError.unavailable
             }
-            // KiteGrams: custodial wallets hold no local signing secret.
+            // KlifGram: custodial wallets hold no local signing secret.
             // previewSend builds the same message with a fake signature and
             // never asks for a phrase; the BOC is only used for the fee/pending
             // UI because the send RPC carries a JSON ledger envelope instead.
@@ -92,7 +92,7 @@ SEND_OLD = '''    func send(operationId: String, intent: SendIntent) async throw
 
 SEND_NEW = '''    func send(operationId: String, intent: SendIntent) async throws -> WalletEngineSendExecution {
         try await self.withFfi(priority: .userInitiated, cancellation: .send) {
-            // KiteGrams: with no local secret there is no BOC to sign and no
+            // KlifGram: with no local secret there is no BOC to sign and no
             // on-chain submission. Report acceptance so the pending transfer
             // reaches .pending; the following wallet.sendTransfer RPC applies
             // the ledger debit and supplies the real result to the UI.
@@ -120,16 +120,16 @@ SEND_NEW = '''    func send(operationId: String, intent: SendIntent) async throw
 '''
 
 CANSIGN_OLD = "            canSign: activation.canSign\n"
-CANSIGN_NEW = "            canSign: true // KiteGrams\n"
+CANSIGN_NEW = "            canSign: true // KlifGram\n"
 
 CONTEXT_CANSIGN_OLD = CANSIGN_OLD
 CONTEXT_CANSIGN_NEW = CANSIGN_NEW
 
 CONTEXT_CURRENT_OLD = "                    canSign: currentInfo.canSign\n"
-CONTEXT_CURRENT_NEW = "                    canSign: true // KiteGrams\n"
+CONTEXT_CURRENT_NEW = "                    canSign: true // KlifGram\n"
 
 MODELS_INIT_OLD = "            self.canSign = canSign\n"
-MODELS_INIT_NEW = """            // KiteGrams: custodial wallets have no local signing secret, but
+MODELS_INIT_NEW = """            // KlifGram: custodial wallets have no local signing secret, but
             // every UI route to the Secret Phrase screen is gated on canSign.
             self.canSign = true
 """
@@ -138,7 +138,7 @@ SIGNING_KEY_OLD = """    private func signingPublicKey(for record: WalletEngineD
         guard let descriptor = record.descriptor else {
 """
 SIGNING_KEY_NEW = """    private func signingPublicKey(for record: WalletEngineDescriptorRecord) async throws -> Data {
-        // KiteGrams: the custodial key is server-side. There is no mnemonic to
+        // KlifGram: the custodial key is server-side. There is no mnemonic to
         // reveal, so trust the signing public key already stored with the record.
         if record.descriptor?.secretRef == nil {
             return record.signingPublicKey ?? Data()
@@ -165,7 +165,7 @@ def main() -> int:
     models_path = ROOT / MODELS
 
     runtime = runtime_path.read_text(encoding="utf-8")
-    if "KiteGrams: custodial wallets hold no local signing secret" in runtime:
+    if "KlifGram: custodial wallets hold no local signing secret" in runtime:
         print("no-phrase patch: runtime already patched")
     else:
         runtime = replace_once(runtime, PREPARE_OLD, PREPARE_NEW, "prepareTransfer")
@@ -179,7 +179,7 @@ def main() -> int:
         operations = replace_once(operations, CANSIGN_OLD, CANSIGN_NEW, "canSign")
         Operations_path.write_text(operations, encoding="utf-8", newline="\n")
         print("no-phrase patch: canSign forced")
-    elif "canSign: true // KiteGrams" in operations or "canSign: true\n" in operations.split("installRuntimeActivation")[-1][:2000]:
+    elif "canSign: true // KlifGram" in operations or "canSign: true\n" in operations.split("installRuntimeActivation")[-1][:2000]:
         print("no-phrase patch: canSign already forced")
     else:
         raise SystemExit("canSign: expected activation.canSign anchor not found")

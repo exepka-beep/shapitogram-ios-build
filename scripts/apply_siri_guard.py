@@ -62,7 +62,7 @@ import sys
 
 TARGET = os.path.join("submodules", "TelegramUI", "Sources", "AppDelegate.swift")
 
-MARKER = "ShapitoGram: Siri integration disabled"
+MARKER = "KlifGram: Siri integration disabled"
 
 # Structural anchors. The block between them contains a line with trailing
 # whitespace, so slicing it out is safer than pasting its exact bytes here.
@@ -70,12 +70,12 @@ BLOCK_START = "}, requestSiriAuthorization: { completion in"
 BLOCK_END = "}, getWindowHost: {"
 
 BLOCK_REPLACEMENT = '''}, requestSiriAuthorization: { completion in
-            // ShapitoGram: Siri integration disabled -- see the note on
+            // KlifGram: Siri integration disabled -- see the note on
             // siriAuthorization below. Requesting Siri authorization goes
             // through the same entitlement-gated Intents code.
             completion(false)
         }, siriAuthorization: {
-            // ShapitoGram: Siri integration disabled.
+            // KlifGram: Siri integration disabled.
             //
             // The Intents framework's siriAuthorizationStatus() does not return
             // .notDetermined when the process lacks the
@@ -95,7 +95,7 @@ BLOCK_REPLACEMENT = '''}, requestSiriAuthorization: { completion in
             // Reporting .denied is the honest answer: without the entitlement
             // the user cannot grant it either, so the Siri integration simply
             // stays off. Nothing else depends on it.
-            print("ShapitoGram: Siri integration disabled -- no com.apple.developer.siri entitlement")
+            print("KlifGram: Siri integration disabled -- no com.apple.developer.siri entitlement")
             return .denied
         }, getWindowHost: {'''
 
@@ -105,7 +105,7 @@ BLOCK_REPLACEMENT = '''}, requestSiriAuthorization: { completion in
 DELETE_RE = re.compile(r"^([ \t]*)INInteraction\.deleteAll\(\)[ \t]*\r?\n", re.M)
 
 DELETE_REPLACEMENT = (
-    r"\1// ShapitoGram: Siri integration disabled, so no intents were ever\n"
+    r"\1// KlifGram: Siri integration disabled, so no intents were ever\n"
     r"\1// donated and there is nothing to delete. This call belongs to the\n"
     r"\1// same entitlement-gated family as the rest of the Intents framework.\n"
 )

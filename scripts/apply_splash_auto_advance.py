@@ -37,23 +37,23 @@ APPEAR_ANCHOR = "        controller.viewDidAppear(animated)\n    }\n"
 
 ACTIVATE_ANCHOR = "    private func activateLocalization(_ code: String) {\n"
 
-MARKER = "ShapitoGram: the intro is decorative"
+MARKER = "KlifGram: the intro is decorative"
 
 PROP_INSERT = (
     "\n"
-    "    // ShapitoGram: set once the login flow has been started, so the intro\n"
+    "    // KlifGram: set once the login flow has been started, so the intro\n"
     "    // auto-advance below can never trigger a second time.\n"
-    "    private var shapitoDidActivateLocalization = false\n"
+    "    private var klifDidActivateLocalization = false\n"
 )
 
 APPEAR_INSERT = (
     "        controller.viewDidAppear(animated)\n"
     "        \n"
-    "        // ShapitoGram: the intro is decorative, and its texture load is disabled\n"
+    "        // KlifGram: the intro is decorative, and its texture load is disabled\n"
     "        // on this build, so never let it become a dead end -- if the user has\n"
     "        // not pressed \"Start Messaging\" after a few seconds, continue anyway.\n"
     "        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in\n"
-    "            guard let strongSelf = self, !strongSelf.shapitoDidActivateLocalization else {\n"
+    "            guard let strongSelf = self, !strongSelf.klifDidActivateLocalization else {\n"
     "                return\n"
     "            }\n"
     "            guard strongSelf.controller.view.superview != nil else {\n"
@@ -66,7 +66,7 @@ APPEAR_INSERT = (
 
 ACTIVATE_INSERT = (
     "    private func activateLocalization(_ code: String) {\n"
-    "        self.shapitoDidActivateLocalization = true\n"
+    "        self.klifDidActivateLocalization = true\n"
 )
 
 

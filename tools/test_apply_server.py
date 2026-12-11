@@ -30,7 +30,7 @@ TARGET_REL = "submodules/TelegramCore/Sources/Network/Network.swift"
 def find_pipeline_root(start):
     """Каталог конвейера iOS — тот, где лежит .github/workflows/build-unsigned-ipa.yml.
 
-    Локально это ``shapitogram/ios`` (и ``tools/`` лежит рядом с ним), а в
+    Локально это ``klifgram/ios`` (и ``tools/`` лежит рядом с ним), а в
     репозитории сборки ``ios/`` разворачивается в корень. Поэтому ищем вверх по
     дереву, проверяя оба варианта, — тогда один и тот же тест работает и там,
     и там.
@@ -49,10 +49,10 @@ SCRIPT = find_pipeline_root(HERE) / "scripts" / "apply_server.py"
 FIXTURE = """\
             let seedAddressList: [Int: [String]]
             
-            // ShapitoGram: this build talks to our own MTProto server and nothing
+            // KlifGram: this build talks to our own MTProto server and nothing
             // else.
             seedAddressList = [
-                2: ["94.156.170.106"]
+                2: ["2.26.81.72"]
             ]
             
             for (id, ips) in seedAddressList {
@@ -78,7 +78,7 @@ def main():
     if not SCRIPT.is_file():
         raise SystemExit("нет %s" % SCRIPT)
 
-    with tempfile.TemporaryDirectory(prefix="shapitogram-applyserver-") as work:
+    with tempfile.TemporaryDirectory(prefix="klifgram-applyserver-") as work:
         source_dir = pathlib.Path(work)
         target = source_dir / TARGET_REL
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -108,19 +108,19 @@ def main():
 
         print("=== 1. домен + IP как fallback ===")
         reset()
-        rc, out = run({"CUSTOM_HOST": "shapitogram.xyz",
-                       "CUSTOM_HOST_ALT": "94.156.170.106",
+        rc, out = run({"CUSTOM_HOST": "klifgram.xyz",
+                       "CUSTOM_HOST_ALT": "2.26.81.72",
                        "CUSTOM_PORT": "2398"})
         print("   rc=%d  %s" % (rc, out))
         check("rc == 0", rc == 0)
         check("домен первым, IP вторым",
-              addresses() == '"shapitogram.xyz", "94.156.170.106"', addresses())
+              addresses() == '"klifgram.xyz", "2.26.81.72"', addresses())
         check("порт 2398", port() == "2398", port())
 
         print("=== 2. повторный запуск идемпотентен ===")
         before = read()
-        rc, out = run({"CUSTOM_HOST": "shapitogram.xyz",
-                       "CUSTOM_HOST_ALT": "94.156.170.106",
+        rc, out = run({"CUSTOM_HOST": "klifgram.xyz",
+                       "CUSTOM_HOST_ALT": "2.26.81.72",
                        "CUSTOM_PORT": "2398"})
         print("   rc=%d  %s" % (rc, out))
         check("rc == 0", rc == 0)
@@ -129,10 +129,10 @@ def main():
 
         print("=== 3. без CUSTOM_HOST_ALT — один адрес ===")
         reset()
-        rc, out = run({"CUSTOM_HOST": "shapitogram.xyz", "CUSTOM_PORT": "2398"})
+        rc, out = run({"CUSTOM_HOST": "klifgram.xyz", "CUSTOM_PORT": "2398"})
         print("   rc=%d  %s" % (rc, out))
         check("rc == 0", rc == 0)
-        check("ровно один адрес", addresses() == '"shapitogram.xyz"', addresses())
+        check("ровно один адрес", addresses() == '"klifgram.xyz"', addresses())
 
         print("=== 4. пустой CUSTOM_HOST — отказ ===")
         reset()
@@ -151,15 +151,15 @@ def main():
 
         print("=== 6. ALT совпадает с HOST — отказ ===")
         reset()
-        rc, out = run({"CUSTOM_HOST": "shapitogram.xyz",
-                       "CUSTOM_HOST_ALT": "shapitogram.xyz",
+        rc, out = run({"CUSTOM_HOST": "klifgram.xyz",
+                       "CUSTOM_HOST_ALT": "klifgram.xyz",
                        "CUSTOM_PORT": "2398"})
         print("   rc=%d  %s" % (rc, out))
         check("rc != 0", rc != 0)
 
         print("=== 7. CUSTOM_PORT не число — отказ ===")
         reset()
-        rc, out = run({"CUSTOM_HOST": "shapitogram.xyz", "CUSTOM_PORT": "abc"})
+        rc, out = run({"CUSTOM_HOST": "klifgram.xyz", "CUSTOM_PORT": "abc"})
         print("   rc=%d  %s" % (rc, out))
         check("rc != 0", rc != 0)
 

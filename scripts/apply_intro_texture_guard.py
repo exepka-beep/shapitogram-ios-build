@@ -60,17 +60,17 @@ TAIL_ANCHOR = (
     "}\n"
 )
 
-MARKER = "ShapitoGram: skipping intro texture"
+MARKER = "KlifGram: skipping intro texture"
 
 GUARD = (
-    "    // ShapitoGram: ImageIO faults while decoding the loose PNG textures below\n"
+    "    // KlifGram: ImageIO faults while decoding the loose PNG textures below\n"
     "    // (instruction abort inside __PNGReadPlugin), which kills the app ~40 ms\n"
     "    // after launch, before it can ever reach the login screen. The textures\n"
     "    // only feed the decorative first-run intro, so skip loading them and\n"
     "    // report the same failure value the code below already uses when an image\n"
     "    // is missing. The intro still runs; it just draws no sprites.\n"
     "    (void)color;\n"
-    "    NSLog(@\"ShapitoGram: skipping intro texture %@\", fileName);\n"
+    "    NSLog(@\"KlifGram: skipping intro texture %@\", fileName);\n"
     "    return -1;\n"
     "#if 0\n"
 )

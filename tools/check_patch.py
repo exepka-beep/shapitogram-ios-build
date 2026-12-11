@@ -19,7 +19,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 def find_pipeline_root(start):
     """Каталог конвейера iOS — тот, где лежит .github/workflows/build-unsigned-ipa.yml.
 
-    Локально это ``shapitogram/ios`` (и ``tools/`` лежит рядом с ним), а в
+    Локально это ``klifgram/ios`` (и ``tools/`` лежит рядом с ним), а в
     репозитории сборки ``ios/`` разворачивается в корень. Поэтому ищем вверх по
     дереву, проверяя оба варианта, — тогда один и тот же скрипт работает и там,
     и там.
@@ -32,7 +32,7 @@ def find_pipeline_root(start):
     raise SystemExit("не нашёл каталог конвейера iOS: нигде выше нет %s" % marker)
 
 
-PATCH = find_pipeline_root(HERE) / "patches" / "0001-shapitogram-branding-and-server.patch"
+PATCH = find_pipeline_root(HERE) / "patches" / "0001-klifgram-branding-and-server.patch"
 
 HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
@@ -101,10 +101,10 @@ print("файлов в патче: %d, хунков: %d" % (files, hunks))
 # ph.telegra.Telegraph в Info.plist готового .app. Проверяем, что шаблон цел.
 body = "\n".join(lines)
 for needle, why in (
-    ('2: ["94.156.170.106"]', "seed-адрес ShapitoGram"),
+    ('2: ["2.26.81.72"]', "seed-адрес KlifGram"),
     ("port: 2398", "порт нашего MTProto-сервера"),
-    ("shapitogram", "URL-схема"),
-    ("ShapitoGram", "имя приложения"),
+    ("klifgram", "URL-схема"),
+    ("KlifGram", "имя приложения"),
     ("{telegram_bundle_id}", "bundle id должен остаться шаблоном"),
 ):
     if needle not in body:

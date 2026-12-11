@@ -44,10 +44,10 @@ TARGET = os.path.join("submodules", "RMIntro", "Sources", "platform", "ios", "RM
 
 ANCHOR = "    if (/*[[UIApplication sharedApplication] applicationState] != UIApplicationStateBackground*/true && !_isOpenGLLoaded)\n"
 
-MARKER = "ShapitoGram: OpenGL intro disabled"
+MARKER = "KlifGram: OpenGL intro disabled"
 
 GUARD = (
-    "    // ShapitoGram: OpenGL intro disabled. This is the only OpenGL ES user in\n"
+    "    // KlifGram: OpenGL intro disabled. This is the only OpenGL ES user in\n"
     "    // the app, and on the target device the main thread ends up jumping into\n"
     "    // unmapped memory while this screen sets itself up (see\n"
     "    // apply_intro_texture_guard.py for the first crash report). The intro is\n"

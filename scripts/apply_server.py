@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Point the ShapitoGram iOS client at our own MTProto server.
+"""Point the KlifGram iOS client at our own MTProto server.
 
-The branding patch (``patches/0001-shapitogram-branding-and-server.patch``)
+The branding patch (``patches/0001-klifgram-branding-and-server.patch``)
 replaces Telegram's production seed-address list with a single entry for our
 server, but the concrete host and port differ per deployment. Keeping them in a
 script rather than in the patch means a new server needs no code edit: set
@@ -60,7 +60,7 @@ def read_host(env_name, required):
     if not value:
         if required:
             raise SystemExit(
-                "%s не задан. Укажи адрес сервера ShapitoGram в env workflow."
+                "%s не задан. Укажи адрес сервера KlifGram в env workflow."
                 % env_name
             )
         return ""

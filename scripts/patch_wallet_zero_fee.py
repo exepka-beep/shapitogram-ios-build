@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make KiteGrams' custodial wallet sends independent of toncenter.
+"""Make KlifGram' custodial wallet sends independent of toncenter.
 
 The stock wallet estimates every transfer by calling previewSend, which talks
 to toncenter and emulates a real TON message. telesrv keeps GRAM balances in its
@@ -32,8 +32,8 @@ FEE_PATTERN = re.compile(
     r"(            return WalletContext\.TransferFeeEstimate\(fee: fee\)\n)",
     re.DOTALL,
 )
-FEE_MARKER = "KiteGrams: telesrv debits its internal ledger"
-FEE_REPLACEMENT = """            // KiteGrams: telesrv debits its internal ledger and charges no TON
+FEE_MARKER = "KlifGram: telesrv debits its internal ledger"
+FEE_REPLACEMENT = """            // KlifGram: telesrv debits its internal ledger and charges no TON
             // network fee. previewSend needs toncenter emulation, which has no
             // data for these custodial addresses and used to abort the send.
             return WalletContext.TransferFeeEstimate(fee: 0)
@@ -76,7 +76,7 @@ FEE_BLOCK = '''            let fee: Int64
             }
 '''
 
-FEE_BLOCK_NEW = '''            // KiteGrams: no on-chain fee for an internal-ledger transfer. The
+FEE_BLOCK_NEW = '''            // KlifGram: no on-chain fee for an internal-ledger transfer. The
             // previous branch called previewSend/toncenter and failed before the
             // ledger RPC could ever debit the account.
             let fee: Int64 = 0
@@ -122,7 +122,7 @@ def main() -> int:
         operations = replace_once(operations, UNUSED_BLOCK, "", "unused canUseEstimatedFee")
         changed = True
         print("zero-fee patch: removed unused canUseEstimatedFee")
-    if "KiteGrams: no on-chain fee for an internal-ledger transfer" in operations:
+    if "KlifGram: no on-chain fee for an internal-ledger transfer" in operations:
         print("zero-fee patch: prepareTransfer already patched")
     else:
         operations = replace_once(operations, FEE_BLOCK, FEE_BLOCK_NEW, "prepareTransfer fee block")
