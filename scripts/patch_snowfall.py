@@ -220,8 +220,9 @@ final class KiteGramsSnowfallSettingsController: ViewController {
         let control = UISwitch()
         control.isOn = UserDefaults.standard.object(forKey: key) as? Bool ?? initial
         control.translatesAutoresizingMaskIntoConstraints = false
-        control.addValueChangedTarget { value in
-            changed(value)
+        control.addValueChangedTarget { source in
+            guard let toggle = source as? UISwitch else { return }
+            changed(toggle.isOn)
             NotificationCenter.default.post(name: NSNotification.Name("KiteGramsSnowfallChanged"), object: nil)
         }
         row.addSubview(control)
