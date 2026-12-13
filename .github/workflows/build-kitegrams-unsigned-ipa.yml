@@ -205,7 +205,7 @@ jobs:
           # JSON envelope, so swap only the RPC payload; fee preview keeps using
           # the original BOC.
           python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_ledger.py" "$RUNNER_TEMP/telegram-ios"
-          grep -q 'kitegramsLedgerTransferData' \
+          grep -q 'klifgramLedgerTransferData' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransfers.swift"
 
       - name: Spend the custodial ledger without a secret phrase
@@ -221,7 +221,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_no_phrase.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'custodial wallets hold no local signing secret' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletEngineRuntime.swift"
-          grep -q 'canSign: true // KiteGrams' \
+          grep -q 'canSign: true // KlifGram' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletContextImpl.swift"
 
       - name: Skip toncenter fee preview for ledger transfers
@@ -232,9 +232,9 @@ jobs:
           # for these custodial addresses, so the send screen died with
           # "Transfer Failed" before wallet.sendTransfer was ever called.
           python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_zero_fee.py" "$RUNNER_TEMP/telegram-ios"
-          grep -q 'KiteGrams: telesrv debits its internal ledger' \
+          grep -q 'KlifGram: telesrv debits its internal ledger' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransferFeeEstimate.swift"
-          grep -q 'KiteGrams: no on-chain fee for an internal-ledger transfer' \
+          grep -q 'KlifGram: no on-chain fee for an internal-ledger transfer' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletOperations.swift"
 
       - name: Show Move to My Wallet without the export cooldown
@@ -244,7 +244,7 @@ jobs:
           # the action until canExportDate elapses and omits it entirely for
           # wallet-bound gifts, so expose it whenever a wallet is connected.
           python3 "$GITHUB_WORKSPACE/scripts/patch_gift_move_to_wallet.py" "$RUNNER_TEMP/telegram-ios"
-          grep -q 'KiteGrams: wallet-bound gifts can move immediately' \
+          grep -q 'KlifGram: wallet-bound gifts can move immediately' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/SharedAccountContext.swift"
 
       - name: Add the snowfall overlay
