@@ -261,8 +261,9 @@ final class KiteGramsSnowfallSettingsController: ViewController {
         let slider = UISlider()
         slider.value = Float(UserDefaults.standard.object(forKey: key) as? Double ?? initial)
         slider.translatesAutoresizingMaskIntoConstraints = false
-        slider.addValueChangedTarget { value in
-            UserDefaults.standard.set(Double(value), forKey: key)
+        slider.addValueChangedTarget { source in
+            guard let slider = source as? UISlider else { return }
+            UserDefaults.standard.set(Double(slider.value), forKey: key)
             NotificationCenter.default.post(name: NSNotification.Name("KiteGramsSnowfallChanged"), object: nil)
         }
         row.addSubview(slider)
