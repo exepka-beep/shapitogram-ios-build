@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Add an in-app snowfall overlay and its Settings screen to Telegram-iOS.
 
+The overlay lives in AppDelegate.swift (TelegramUI module); the Settings
+controller lives in PeerInfoSettingsItems.swift (PeerInfoScreen module).
+They must be in the SAME module where each is referenced, because Swift
+does not see internal types across Bazel modules.
+
 Only two already-compiled Swift files are touched, so no Bazel BUILD edits are
 needed. The overlay is a transparent UIView installed on the application's
 key window: it never leaves the app and never intercepts touches.
@@ -25,11 +30,13 @@ ROW_ANCHOR = '''    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 4,
 '''
 ROW_NEW = ROW_ANCHOR + '''
     items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 90, text: "Снежинки", icon: PresentationResourcesSettings.appearance, action: {
-        context.sharedContext.mainWindow?.present(KiteGramsSnowfallSettingsController(), on: .root)
+        context.sharedContext.mainWindow?.present(KiteGramsSnowfallSettingsController(navigationBarPresentationData: nil), on: .root)
     }))
 '''
 
-SNOWFALL_SOURCE = '''
+# Lives in AppDelegate.swift. Only the overlay and its singleton are here;
+# the Settings controller is appended to PeerInfoSettingsItems.swift below.
+OVERLAY_SOURCE = '''
 // KiteGrams: snowfall overlay. Everything stays inside the application window.
 private final class KiteGramsSnowfallView: UIView {
     private struct Flake {
@@ -150,7 +157,14 @@ final class KiteGramsSnowfall: NSObject {
         self.overlay = view
     }
 }
+'''
 
+# Lives in PeerInfoSettingsItems.swift (PeerInfoScreen module), because that
+# is where the Settings row constructs it. ViewController /
+# NavigationBarPresentationData come from Display, already imported there.
+SETTINGS_SOURCE = '''
+// KiteGrams: snowfall overlay Settings controller. Defined in this module so
+// the Settings row can construct it (Swift cannot see internal types across modules).
 final class KiteGramsSnowfallSettingsController: ViewController {
     private let stack = UIStackView()
     private var didLayout = false
@@ -268,62 +282,7 @@ final class KiteGramsSnowfallSettingsController: ViewController {
     }
 }
 
-private extension UIControl {
-    func addValueChangedTarget(_ action: @escaping (Bool) -> Void) {
-        self.addTarget(ValueChangedProxy(action: { source in
-            if let control = source as? UISwitch {
-                action(control.isOn)
-            } else if let slider = source as? UISlider {
-                action(true)
-            }
-        }), action: .valueChanged, for: .valueChanged)
-    }
-}
-
-private extension UIControl.Event {
-    static var valueChanged: UIControl.Event { return .valueChanged }
-}
-
-private final class ValueChangedProxy: NSObject {
-    let action: (UIControl) -> Void
-    init(action: @escaping (UIControl) -> Void) {
-        self.action = action
-        super.init()
-    }
-    @objc func handle(_ sender: UIControl) {
-        self.action(sender)
-    }
-}
-'''
-
-# The extension above is over-engineered; replace it with a simpler target wrapper.
-SNOWFALL_SOURCE = SNOWFALL_SOURCE.replace('''private extension UIControl {
-    func addValueChangedTarget(_ action: @escaping (Bool) -> Void) {
-        self.addTarget(ValueChangedProxy(action: { source in
-            if let control = source as? UISwitch {
-                action(control.isOn)
-            } else if let slider = source as? UISlider {
-                action(true)
-            }
-        }), action: .valueChanged, for: .valueChanged)
-    }
-}
-
-private extension UIControl.Event {
-    static var valueChanged: UIControl.Event { return .valueChanged }
-}
-
-private final class ValueChangedProxy: NSObject {
-    let action: (UIControl) -> Void
-    init(action: @escaping (UIControl) -> Void) {
-        self.action = action
-        super.init()
-    }
-    @objc func handle(_ sender: UIControl) {
-        self.action(sender)
-    }
-}
-''', '''private final class KiteGramsControlTarget: NSObject {
+private final class KiteGramsControlTarget: NSObject {
     private let action: (UIControl) -> Void
     init(action: @escaping (UIControl) -> Void) {
         self.action = action
@@ -343,7 +302,7 @@ private extension UIControl {
         self.addTarget(target, action: #selector(KiteGramsControlTarget.handle(_:)), for: .valueChanged)
     }
 }
-''')
+'''
 
 
 def patch(path: pathlib.Path, anchor: str, replacement: str) -> None:
@@ -366,9 +325,13 @@ def main() -> int:
     patch(app, INSTALL_ANCHOR, INSTALL_NEW)
     source = app.read_text(encoding="utf-8")
     if "KiteGramsSnowfallView" not in source:
-        app.write_text(source + SNOWFALL_SOURCE, encoding="utf-8", newline="\n")
+        app.write_text(source + OVERLAY_SOURCE, encoding="utf-8", newline="\n")
         print("snowfall: appended overlay sources")
     patch(settings, ROW_ANCHOR, ROW_NEW)
+    source = settings.read_text(encoding="utf-8")
+    if "KiteGramsSnowfallSettingsController" not in source:
+        settings.write_text(source + SETTINGS_SOURCE, encoding="utf-8", newline="\n")
+        print("snowfall: appended settings controller")
     return 0
 
 
