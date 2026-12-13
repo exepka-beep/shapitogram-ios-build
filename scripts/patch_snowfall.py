@@ -26,10 +26,17 @@ INSTALL_NEW = """        self.nativeWindow = window
         KiteGramsSnowfall.shared.install(in: window)
 """
 
+# Anchor MUST include the whole Saved Messages item, not just its opening
+# line. An earlier version stopped at the opening `{` and inserted the
+# snowfall row INSIDE the savedMessages action closure. It still compiled and
+# passed a naive grep check, but the row was only appended when the user
+# tapped "Saved Messages" and immediately navigated away -- so it was never
+# visible in Settings. That is why the user kept reporting "снежинок нет".
 ROW_ANCHOR = '''    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_SavedMessages, icon: PresentationResourcesSettings.savedMessages, action: {
+        interaction.openSettings(.savedMessages)
+    }))
 '''
-ROW_NEW = ROW_ANCHOR + '''
-    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 90, text: "❄️ Снежинки", icon: PresentationResourcesSettings.appearance, action: {
+ROW_NEW = ROW_ANCHOR + '''    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 90, text: "❄️ Снежинки", icon: PresentationResourcesSettings.appearance, action: {
         context.sharedContext.mainWindow?.present(KiteGramsSnowfallSettingsController(navigationBarPresentationData: nil), on: .root)
     }))
 '''

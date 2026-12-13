@@ -293,10 +293,29 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_snowfall.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'KiteGramsSnowfall.shared.install(in: window)' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
-          grep -q 'text: "❄️ Снежинки"' \
-            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift"
-          grep -q 'items\[.shortcuts\]' \
-            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift"
+          # A plain grep for the row is not enough: an earlier patch inserted
+          # it INSIDE the Saved Messages action closure, so it compiled but
+          # never appeared in Settings. Verify the exact structure instead.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift")
+          s = p.read_text(encoding="utf-8")
+          saved = ('    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem('
+                   'id: 1, text: presentationData.strings.Settings_SavedMessages, '
+                   'icon: PresentationResourcesSettings.savedMessages, action: {\n'
+                   '        interaction.openSettings(.savedMessages)\n'
+                   '    }))\n')
+          if saved not in s:
+              raise SystemExit("FAIL: Saved Messages item closure is broken")
+          snow = '    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 90, text: "❄️ Снежинки"'
+          pos_saved = s.index(saved)
+          pos_snow = s.find(snow)
+          if pos_snow < 0:
+              raise SystemExit("FAIL: snowfall Settings row not found")
+          if pos_snow < pos_saved + len(saved):
+              raise SystemExit("FAIL: snowfall row is nested inside the Saved Messages action closure -- it will never be visible")
+          print("snowfall row is a top-level .shortcuts item")
+          PY
           # The controller MUST be defined in the same module as the Settings
           # row that constructs it. Swift cannot see internal types across
           # Bazel modules; defining it in AppDelegate.swift (TelegramUI)
