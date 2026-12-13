@@ -60,15 +60,20 @@ jobs:
       # предпочтительный путь: при TELESRV_RSA_IDENTITY_MODE=generated сервер
       # создаёт ключ сам при первом старте, и заранее его никто не знает.
       #
-      # Проверено 09.10.2026: эндпоинт отвечает 200, а fingerprint, который
-      # считает scripts/fetch_server_key.py (0x1466b1b3af48f70b), совпадает с
-      # rsa_fingerprint из логов сервера (1470057713681102603) — то есть вшивается
-      # ровно тот ключ, которым сервер отвечает в resPQ.
+      # Проверено 13.12.2026: сервер 2.26.81.165 отвечает ключом с fingerprint
+      # 0xa6d55279cf6bbeb5 (12021605463459872437). Сборка 49147561619 взяла
+      # старый ключ из config/server-rsa-public.pem (0x2b7b65217e7ebe20), из-за
+      # чего клиент отвергал resPQ и вечно крутил экран ввода номера. Файл
+      # обновлён по ключу из /var/lib/telesrv/server_rsa.pem на сервере.
       #
       # Пусто -> берётся файл config/server-rsa-public.pem (его надо положить
-      # руками: ssh root@<ip> 'docker exec <server> cat /var/lib/telesrv/server_rsa.pem'
-      # | openssl rsa -pubout).
+      # руками: ssh root@<ip> 'docker exec <server> openssl rsa -in /var/lib/telesrv/server_rsa.pem -pubout -RSAPublicKey_out').
       SERVER_INFO_URL: ""
+
+      # Отпечаток ключа, который реально отдаёт сервер 2.26.81.165 в resPQ.
+      # CI падает до 60-минутной сборки, если в config/server-rsa-public.pem лежит
+      # старый ключ: иначе клиент молча висит на экране ввода номера.
+      EXPECTED_RSA_FINGERPRINT: "0xa6d55279cf6bbeb5"
 
       # Locales kept in the shipped IPA. Russian is required for the target users.
       IPA_KEEP_LOCALES: Base,en,ru
@@ -169,6 +174,26 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/fetch_server_key.py" \
             --url "$SERVER_INFO_URL" \
             --out "$GITHUB_WORKSPACE/config/server-rsa-public.pem"
+
+      - name: Verify server RSA fingerprint before compiling
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import sys
+
+          workspace = os.environ["GITHUB_WORKSPACE"]
+          sys.path.insert(0, str(pathlib.Path(workspace) / "scripts"))
+          from fetch_server_key import fingerprint
+
+          pem = (pathlib.Path(workspace) / "config" / "server-rsa-public.pem").read_text(encoding="utf-8")
+          actual = hex(fingerprint(pem))
+          expected = os.environ["EXPECTED_RSA_FINGERPRINT"].lower()
+          print(f"RSA fingerprint: actual={actual} expected={expected}")
+          if actual != expected:
+              raise SystemExit("FAIL: wrong RSA key baked -- client will loop on req_pq")
+          PY
 
       - name: Bake in the server RSA public key
         run: |
