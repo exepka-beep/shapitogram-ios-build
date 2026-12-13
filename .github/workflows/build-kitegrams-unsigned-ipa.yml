@@ -239,12 +239,14 @@ jobs:
           # telesrv wallets are custodial: the key is a server-side ed25519
           # key and no TON mnemonic exists, so the stock "Secret Phrase" screen
           # can never be completed. When this client has no local signing
-          # secret, mint the transfer payload from previewSend (fake signature,
-          # no phrase) and report the engine send as submitted. The actual
-          # debit still happens in the wallet.sendTransfer RPC, whose body is
-          # replaced by the ledger envelope in the previous step.
+          # secret, prepare a local dummy BOC and report the engine send as
+          # submitted. previewSend/toncenter has no state for these custodial
+          # addresses and used to fail BEFORE wallet.sendTransfer was called.
+          # The actual debit still happens in the RPC from the previous step.
           python3 "$GITHUB_WORKSPACE/scripts/patch_wallet_no_phrase.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'custodial wallets hold no local signing secret' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletEngineRuntime.swift"
+          grep -q 'let dummyBoc = Data' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletEngineRuntime.swift"
           grep -q 'canSign: true // KlifGram' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletContextImpl.swift"
@@ -278,7 +280,9 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_snowfall.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'KiteGramsSnowfall.shared.install(in: window)' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
-          grep -q 'text: "Снежинки"' \
+          grep -q 'text: "❄️ Снежинки"' \
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift"
+          grep -q 'items\[.shortcuts\]' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift"
           # The controller MUST be defined in the same module as the Settings
           # row that constructs it. Swift cannot see internal types across

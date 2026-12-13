@@ -9,10 +9,10 @@ protected secret, which only exists for imported wallets.
 The gate is bypassed only when this runtime has no local secret (descriptor
 without secretRef). In that case:
 
-  * prepareTransfer uses previewSend, which builds a complete message with a
-    FAKE signature and never unlocks the protected secret. The returned BOC is
-    structurally valid for the fee/pending UI; patch_wallet_ledger.py replaces
-    the RPC payload with a version-2 JSON ledger envelope anyway.
+  * prepareTransfer builds a local dummy BOC and never calls previewSend.
+    previewSend needs toncenter emulation, which has no data for custodial
+    addresses and made the send screen fail before the RPC. patch_wallet_ledger.py
+    replaces the RPC payload with a version-2 JSON ledger envelope anyway.
   * send returns a synthetic .submitted SendResult. The real ledger debit is
     performed by the wallet.sendTransfer RPC that follows, not by the engine.
 
@@ -50,20 +50,23 @@ PREPARE_NEW = '''    func prepareTransfer(operationId: String, intent: SendInten
             guard let config = self.clientConfig else {
                 throw WalletContext.WalletError.unavailable
             }
-            // KlifGram: custodial wallets hold no local signing secret.
-            // previewSend builds the same message with a fake signature and
-            // never asks for a phrase; the BOC is only used for the fee/pending
-            // UI because the send RPC carries a JSON ledger envelope instead.
-            // This runs BEFORE the signing guards: those guards try to reveal
-            // the phrase from the missing secret and would throw first.
+            // KlifGram: custodial wallets hold no local signing secret, and
+            // their addresses have no on-chain state for toncenter to emulate.
+            // previewSend therefore fails here with "could not be prepared",
+            // before wallet.sendTransfer is ever called. The prepared BOC is
+            // only decoded by the client for the pending UI -- the real debit
+            // comes from the version-2 JSON envelope in patch_wallet_ledger.py.
+            // Use a local dummy BOC and a far-future validity instead of any
+            // network call. This runs BEFORE the signing guards, which would
+            // otherwise try to reveal the missing phrase and throw first.
             if self.descriptor?.secretRef == nil {
-                let preview = try await self.requireClient().previewSend(request: SendPreviewRequest(intent: intent))
+                let dummyBoc = Data([0x00, 0x01, 0x02, 0x03]).base64EncodedString()
                 let data = WalletEngineFFI.PreparedTransfer(
                     operationId: operationId,
-                    externalBoc: preview.messageBocBase64,
-                    internalBoc: preview.messageBocBase64,
+                    externalBoc: dummyBoc,
+                    internalBoc: dummyBoc,
                     seqno: 0,
-                    validUntil: preview.validUntil
+                    validUntil: UInt64.max - 1
                 )
                 return (config.recordId, data)
             }

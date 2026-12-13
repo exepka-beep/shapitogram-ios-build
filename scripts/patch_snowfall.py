@@ -26,10 +26,10 @@ INSTALL_NEW = """        self.nativeWindow = window
         KiteGramsSnowfall.shared.install(in: window)
 """
 
-ROW_ANCHOR = '''    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 4, label: .text(languageName.isEmpty ? presentationData.strings.Localization_LanguageName : languageName), text: presentationData.strings.Settings_AppLanguage, icon: PresentationResourcesSettings.language, action: {
+ROW_ANCHOR = '''    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_SavedMessages, icon: PresentationResourcesSettings.savedMessages, action: {
 '''
 ROW_NEW = ROW_ANCHOR + '''
-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 90, text: "Снежинки", icon: PresentationResourcesSettings.appearance, action: {
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 90, text: "❄️ Снежинки", icon: PresentationResourcesSettings.appearance, action: {
         context.sharedContext.mainWindow?.present(KiteGramsSnowfallSettingsController(navigationBarPresentationData: nil), on: .root)
     }))
 '''
