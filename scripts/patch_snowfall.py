@@ -329,7 +329,11 @@ def main() -> int:
         print("snowfall: appended overlay sources")
     patch(settings, ROW_ANCHOR, ROW_NEW)
     source = settings.read_text(encoding="utf-8")
-    if "KiteGramsSnowfallSettingsController" not in source:
+    # ROW_NEW уже содержит имя KiteGramsSnowfallSettingsController в вызове
+    # present(), поэтому проверять просто подстроку нельзя -- тяже найти
+    # именно ОБЪЯВЛЕНИЕ класса, иначе source не дAppendится и контроллер
+    # останется неопределённым (cannot find ... in scope).
+    if "final class KiteGramsSnowfallSettingsController" not in source:
         settings.write_text(source + SETTINGS_SOURCE, encoding="utf-8", newline="\n")
         print("snowfall: appended settings controller")
     return 0
