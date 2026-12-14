@@ -276,6 +276,8 @@ jobs:
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletGasless.swift"
           grep -q 'KiteGrams: no toncenter streaming for custodial wallets' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletStreaming.swift"
+          grep -q 'KiteGrams: no toncenter chain state for custodial wallets' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransfers.swift"
 
       - name: Show Move to My Wallet without the export cooldown
         run: |
@@ -292,6 +294,10 @@ jobs:
           set -euxo pipefail
           python3 "$GITHUB_WORKSPACE/scripts/patch_snowfall.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'KiteGramsSnowfall.shared.install(in: window)' \
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
+          grep -q 'self.traitCollection.userInterfaceStyle == .dark' \
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
+          grep -q 'lastLayoutSize' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
           # A plain grep for the row is not enough: an earlier patch inserted
           # it INSIDE the Saved Messages action closure, so it compiled but
@@ -461,9 +467,10 @@ jobs:
           # current pin) and two of our builds cannot be told apart on the device.
           # Shift it into our own range so each iteration is identifiable in
           # Settings -> General -> iPhone Storage.
-          # 820000 separates this wallet/snowfall fix from earlier 835xxx builds
-          # so the installed binary can be identified in iOS Settings.
-          KITEGRAMS_BUILD_BASE=820000
+          # 820000 separated the wallet/snowfall fix from earlier 835xxx builds;
+          # 860000 marks this build with the chain-state fix and visible snow.
+          # The installed binary can be identified in iOS Settings.
+          KITEGRAMS_BUILD_BASE=860000
           BUILD_NUMBER="$((KITEGRAMS_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
           BAZEL_CACHE_DIR="$RUNNER_TEMP/bazel-disk-cache"
           mkdir -p "$BAZEL_CACHE_DIR"

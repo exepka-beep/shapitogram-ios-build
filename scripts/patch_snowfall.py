@@ -141,12 +141,39 @@ private final class KiteGramsSnowfallView: UIView {
         self.setNeedsDisplay()
     }
 
+    private var lastLayoutSize: CGSize = .zero
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // The window can still be zero-sized when the overlay is installed,
+        // so all flakes may have been seeded at (0, 0). As soon as real bounds
+        // arrive (or rotate), re-seed them across the whole screen.
+        let size = self.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        if size.width != self.lastLayoutSize.width || size.height != self.lastLayoutSize.height {
+            self.lastLayoutSize = size
+            self.flakes.removeAll()
+            self.reload()
+        }
+    }
+
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         context.clear(rect)
+        // Match the working Android overlay: white flakes on a dark theme,
+        // light blue on a light theme. Pure white is invisible on Telegram's
+        // default white background, which is why enabling snow looked broken.
+        let color: UIColor
+        if #available(iOS 13.0, *) {
+            color = self.traitCollection.userInterfaceStyle == .dark
+                ? UIColor.white
+                : UIColor(red: 0.56, green: 0.72, blue: 0.87, alpha: 1.0)
+        } else {
+            color = UIColor(red: 0.56, green: 0.72, blue: 0.87, alpha: 1.0)
+        }
+        context.setFillColor(color.cgColor)
         for flake in self.flakes {
             context.setAlpha(flake.alpha)
-            context.setFillColor(UIColor.white.cgColor)
             context.fillEllipse(in: CGRect(x: flake.x - flake.radius, y: flake.y - flake.radius,
                                            width: flake.radius * 2, height: flake.radius * 2))
         }

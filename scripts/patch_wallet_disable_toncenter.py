@@ -15,8 +15,10 @@ import sys
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 GASLESS = "submodules/WalletContext/Sources/WalletGasless.swift"
 STREAMING = "submodules/WalletContext/Sources/WalletStreaming.swift"
+TRANSFERS = "submodules/WalletContext/Sources/WalletTransfers.swift"
 MARKER_GASLESS = "KiteGrams: no toncenter gasless for custodial wallets"
 MARKER_STREAMING = "KiteGrams: no toncenter streaming for custodial wallets"
+MARKER_CHAIN = "KiteGrams: no toncenter chain state for custodial wallets"
 
 
 def replace_once(source, pattern, replacement, label):
@@ -69,6 +71,34 @@ def main():
         print("toncenter patch: streaming demand disabled")
     else:
         print("toncenter patch: streaming already disabled")
+
+    # waitForPreviousWalletTransfer() calls this before every send. The stock
+    # implementation queries toncenter /api/v2/getAddressInformation and
+    # runGetMethod(seqno) with a 15s timeout. Custodial addresses have no
+    # toncenter state, so it throws WalletError.network and the send screen
+    # shows "transfer could not be prepared" before wallet.sendTransfer is
+    # ever called. Return a local chain state with seqno 0 instead.
+    transfers_path = ROOT / TRANSFERS
+    source = transfers_path.read_text(encoding="utf-8")
+    if MARKER_CHAIN not in source:
+        pattern = (
+            r"func walletTransferChainState\(engine: TelegramEngine, address: String\) async throws -> WalletTransferChainState \{.*?\n\}\n"
+        )
+        replacement = (
+            "func walletTransferChainState(engine: TelegramEngine, address: String) async throws -> WalletTransferChainState {\n"
+            "    // " + MARKER_CHAIN + "\n"
+            "    // GRAM balances live in telesrv's internal ledger. toncenter has\n"
+            "    // no state for these addresses and /api/v2/* calls only produced\n"
+            "    // WalletError.network before the send RPC. Seqno 0 means no\n"
+            "    // on-chain history is required for a custodial ledger transfer.\n"
+            "    return WalletTransferChainState(seqno: 0, providerTime: UInt64(max(0, currentWalletTimestamp())))\n"
+            "}\n"
+        )
+        source = replace_once(source, pattern, replacement, "chain state")
+        transfers_path.write_text(source, encoding="utf-8", newline="\n")
+        print("toncenter patch: chain state queries disabled")
+    else:
+        print("toncenter patch: chain state already disabled")
     return 0
 
 
