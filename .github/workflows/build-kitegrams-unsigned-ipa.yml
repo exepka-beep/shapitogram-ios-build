@@ -334,6 +334,17 @@ jobs:
           grep -q 'navigationBarPresentationData: nil' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift"
 
+      - name: Surface wallet error and fix snowfall layer order
+        run: |
+          set -euxo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/patch_diagnostics.py" "$RUNNER_TEMP/telegram-ios"
+          grep -q 'KiteGrams: show concrete wallet error' \
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/WalletSendScreen.swift"
+          grep -q 'KiteGrams: reinstall snowfall above root view' \
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
+          grep -q 'func bringToFront(in window: UIWindow)' \
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
+
       - name: Patch iOS 27-only API for Xcode 26
         run: |
           set -euxo pipefail
@@ -468,9 +479,10 @@ jobs:
           # Shift it into our own range so each iteration is identifiable in
           # Settings -> General -> iPhone Storage.
           # 820000 separated the wallet/snowfall fix from earlier 835xxx builds;
-          # 860000 marks this build with the chain-state fix and visible snow.
+          # 860000 carried the chain-state fix; 900000 is the diagnostic build
+          # showing the exact wallet error and raising the snowfall overlay.
           # The installed binary can be identified in iOS Settings.
-          KITEGRAMS_BUILD_BASE=860000
+          KITEGRAMS_BUILD_BASE=900000
           BUILD_NUMBER="$((KITEGRAMS_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
           BAZEL_CACHE_DIR="$RUNNER_TEMP/bazel-disk-cache"
           mkdir -p "$BAZEL_CACHE_DIR"
