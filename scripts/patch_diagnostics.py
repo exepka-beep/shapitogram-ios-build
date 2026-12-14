@@ -18,7 +18,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
-SEND_SCREEN = "submodules/TelegramUI/Sources/WalletSendScreen.swift"
+SEND_SCREEN = "submodules/TelegramUI/Components/Wallet/WalletSendScreen/Sources/WalletSendScreen.swift"
 APP_DELEGATE = "submodules/TelegramUI/Sources/AppDelegate.swift"
 MARK_ERROR = "KiteGrams: show concrete wallet error"
 MARK_OVERLAY = "KiteGrams: reinstall snowfall above root view"

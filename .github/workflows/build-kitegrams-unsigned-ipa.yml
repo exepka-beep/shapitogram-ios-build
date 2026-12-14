@@ -343,7 +343,7 @@ jobs:
           set -euxo pipefail
           python3 "$GITHUB_WORKSPACE/scripts/patch_diagnostics.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'KiteGrams: show concrete wallet error' \
-            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/WalletSendScreen.swift"
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/Wallet/WalletSendScreen/Sources/WalletSendScreen.swift"
           grep -q 'KiteGrams: reinstall snowfall above root view' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
           grep -q 'func bringToFront(in window: UIWindow)' \
