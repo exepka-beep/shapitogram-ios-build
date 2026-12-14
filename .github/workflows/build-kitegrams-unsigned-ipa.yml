@@ -28,7 +28,11 @@ jobs:
     #
     # Note: do NOT use macos-26-intel — GitHub silently serves the arm64
     # macos-26 image for that non-existent label anyway.
-    runs-on: macos-26
+    # Standard macos-26 arm64 runners were not acquired twice in a row
+    # ("The job was not acquired by Runner of type hosted even after multiple
+    # attempts"); GitHub warned about macOS arm64 capacity constraints.
+    # The xlarge variant is the same macOS 26 arm64 image with more capacity.
+    runs-on: macos-26-xlarge
     timeout-minutes: 720
     env:
       # Pinned upstream commit (Telegram 13.1.1 — Wallet/Money screen). The patch in patches/ is written
