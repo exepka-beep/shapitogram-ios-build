@@ -349,6 +349,19 @@ jobs:
           grep -q 'func bringToFront(in window: UIWindow)' \
             "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Sources/AppDelegate.swift"
 
+      - name: Tag unavailable errors on the transfer path
+        run: |
+          set -euxo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/patch_unavailable_diag.py" "$RUNNER_TEMP/telegram-ios"
+          grep -q 'KiteGrams: tagged unavailable errors' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransfers.swift"
+          grep -q 'kitegramsDiagError(200' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransfers.swift"
+          grep -q 'kitegramsDiagError(100' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletEngineRuntime.swift"
+          grep -q 'kitegramsDiagError(300' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletContextImpl.swift"
+
       - name: Patch iOS 27-only API for Xcode 26
         run: |
           set -euxo pipefail
@@ -486,7 +499,7 @@ jobs:
           # 860000 carried the chain-state fix; 900000 is the diagnostic build
           # showing the exact wallet error and raising the snowfall overlay.
           # The installed binary can be identified in iOS Settings.
-          KITEGRAMS_BUILD_BASE=900000
+          KITEGRAMS_BUILD_BASE=940000
           BUILD_NUMBER="$((KITEGRAMS_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
           BAZEL_CACHE_DIR="$RUNNER_TEMP/bazel-disk-cache"
           mkdir -p "$BAZEL_CACHE_DIR"
