@@ -17,7 +17,7 @@ import sys
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 MARKER = "KiteGrams: tagged unavailable errors"
 HELPER = '''
-// KiteGrams: diagnostic tags for WalletError.unavailable.
+// KiteGrams: tagged unavailable errors for WalletError.unavailable.
 func kitegramsDiagError(_ code: Int, _ message: String) -> Error {
     NSError(domain: "KiteGramsDiag", code: code, userInfo: [NSLocalizedDescriptionKey: "KG-DIAG-\\(code): \\(message)"])
 }
