@@ -28,7 +28,8 @@ FILES = [
     ("submodules/WalletContext/Sources/WalletTransfers.swift", 200, "transfers"),
     ("submodules/WalletContext/Sources/WalletContextImpl.swift", 300, "context"),
 ]
-PATTERN = re.compile(r"(?:WalletContext\.)?WalletError\.unavailable")
+# Only real `throw` statements — the helper comment also mentions the enum.
+PATTERN = re.compile(r"(?<=throw )(?:WalletContext\.)?WalletError\.unavailable")
 
 
 def tag_file(path: pathlib.Path, base: int, short: str) -> int:

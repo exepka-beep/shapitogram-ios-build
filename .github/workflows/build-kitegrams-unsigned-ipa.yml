@@ -355,11 +355,11 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/patch_unavailable_diag.py" "$RUNNER_TEMP/telegram-ios"
           grep -q 'KiteGrams: tagged unavailable errors' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransfers.swift"
-          grep -q 'kitegramsDiagError(200' \
+          grep -q 'kitegramsDiagError(201' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletTransfers.swift"
-          grep -q 'kitegramsDiagError(100' \
+          grep -q 'kitegramsDiagError(101' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletEngineRuntime.swift"
-          grep -q 'kitegramsDiagError(300' \
+          grep -q 'kitegramsDiagError(301' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletContextImpl.swift"
 
       - name: Patch iOS 27-only API for Xcode 26
