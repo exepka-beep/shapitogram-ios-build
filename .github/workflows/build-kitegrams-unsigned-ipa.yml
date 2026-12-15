@@ -364,6 +364,15 @@ jobs:
           grep -q 'kitegramsDiagError(1301' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletOperations.swift"
 
+      - name: Remove bare unavailable guard in WalletSendScreen
+        run: |
+          set -euxo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/patch_send_phase.py" "$RUNNER_TEMP/telegram-ios"
+          grep -q 'KiteGrams: no bare unavailable on non-wallet phase' \
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/Wallet/WalletSendScreen/Sources/WalletSendScreen.swift"
+          ! grep -q 'presentTransferError(.unavailable)' \
+            "$RUNNER_TEMP/telegram-ios/submodules/TelegramUI/Components/Wallet/WalletSendScreen/Sources/WalletSendScreen.swift"
+
       - name: Patch iOS 27-only API for Xcode 26
         run: |
           set -euxo pipefail
@@ -501,7 +510,7 @@ jobs:
           # 860000 carried the chain-state fix; 900000 is the diagnostic build
           # showing the exact wallet error and raising the snowfall overlay.
           # The installed binary can be identified in iOS Settings.
-          KITEGRAMS_BUILD_BASE=980000
+          KITEGRAMS_BUILD_BASE=990000
           BUILD_NUMBER="$((KITEGRAMS_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
           BAZEL_CACHE_DIR="$RUNNER_TEMP/bazel-disk-cache"
           mkdir -p "$BAZEL_CACHE_DIR"
