@@ -361,6 +361,8 @@ jobs:
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletEngineRuntime.swift"
           grep -q 'kitegramsDiagError(301' \
             "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletContextImpl.swift"
+          grep -q 'kitegramsDiagError(1301' \
+            "$RUNNER_TEMP/telegram-ios/submodules/WalletContext/Sources/WalletOperations.swift"
 
       - name: Patch iOS 27-only API for Xcode 26
         run: |
@@ -499,7 +501,7 @@ jobs:
           # 860000 carried the chain-state fix; 900000 is the diagnostic build
           # showing the exact wallet error and raising the snowfall overlay.
           # The installed binary can be identified in iOS Settings.
-          KITEGRAMS_BUILD_BASE=940000
+          KITEGRAMS_BUILD_BASE=980000
           BUILD_NUMBER="$((KITEGRAMS_BUILD_BASE + COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
           BAZEL_CACHE_DIR="$RUNNER_TEMP/bazel-disk-cache"
           mkdir -p "$BAZEL_CACHE_DIR"

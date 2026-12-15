@@ -23,13 +23,28 @@ func kitegramsDiagError(_ code: Int, _ message: String) -> Error {
 }
 '''
 
-FILES = [
+PRIMARY = [
     ("submodules/WalletContext/Sources/WalletEngineRuntime.swift", 100, "runtime"),
     ("submodules/WalletContext/Sources/WalletTransfers.swift", 200, "transfers"),
     ("submodules/WalletContext/Sources/WalletContextImpl.swift", 300, "context"),
 ]
 # Only real `throw` statements — the helper comment also mentions the enum.
 PATTERN = re.compile(r"(?<=throw )(?:WalletContext\.)?WalletError\.unavailable")
+
+
+def source_files(root: pathlib.Path):
+    """Every WalletContext source, with deterministic non-colliding code bases."""
+    directory = root / "submodules/WalletContext/Sources"
+    primary = {item[0] for item in PRIMARY}
+    result = list(PRIMARY)
+    base = 400
+    for path in sorted(directory.glob("*.swift")):
+        relative = f"submodules/WalletContext/Sources/{path.name}"
+        if relative in primary:
+            continue
+        result.append((relative, base, path.stem.lower()))
+        base += 100
+    return result
 
 
 def tag_file(path: pathlib.Path, base: int, short: str) -> int:
@@ -61,7 +76,7 @@ def main() -> int:
         print("usage: patch_unavailable_diag.py <source-dir>", file=sys.stderr)
         return 2
 
-    transfers = ROOT / FILES[1][0]
+    transfers = ROOT / PRIMARY[1][0]
     source = transfers.read_text(encoding="utf-8")
     if MARKER not in source:
         anchor = "private let walletTransferResolutionInterval"
@@ -72,7 +87,7 @@ def main() -> int:
         print("added kitegramsDiagError helper")
 
     total = 0
-    for relative, base, short in FILES:
+    for relative, base, short in source_files(ROOT):
         total += tag_file(ROOT / relative, base, short)
     if total == 0:
         raise SystemExit("no WalletError.unavailable throws found")
